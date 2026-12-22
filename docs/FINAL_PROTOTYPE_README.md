@@ -8,7 +8,7 @@ are simulated, so this demonstrates the workflow logic, not real-world verificat
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 export GEMINI_API_KEY=""          # makes sure nothing can call the API
 ```
 

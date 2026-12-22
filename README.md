@@ -52,7 +52,7 @@ SevaFund addresses critical challenges unique to Indian crowdfunding:
 - **Database**: SQLite (default for development), fully compatible with PostgreSQL
 - **AI Engine**: Google Gemini 2.5 Flash API (with rule-based heuristic fallback)
 - **SMS Gateway**: Fast2SMS API (Indian telecom routing)
-- **Payment Processing**: Razorpay Python SDK and Razorpay Checkout.js
+- **Payment Processing**: Razorpay's API and Checkout.js
 - **Authentication**: Google OAuth 2.0 (GIS) and JWT with bcrypt password hashing
 
 ---
@@ -93,7 +93,8 @@ crowdfunding/
 |   |-- package.json
 |   `-- angular.json
 |-- tests/                     # Pytest automated test suite (17 tests)
-|-- requirements.txt           # Python dependencies
+|-- requirements.in            # Python packages the app uses; requirements.txt is the full list with checksums
+|-- requirements-dev.in        # The same, plus what the tests need
 |-- seed_data.py               # Database seeder with realistic Indian campaigns
 |-- run.py                     # Backend development launcher
 |-- .env.example               # Template environment configuration
@@ -143,7 +144,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 # Install dependencies
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # Seed sample Indian campaigns and test users
 python seed_data.py

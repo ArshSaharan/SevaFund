@@ -44,6 +44,7 @@ wildcard in `CORS_ALLOWED_ORIGINS`, or with a known, short or missing `SECRET_KE
 ## Starting the API
 
 ```bash
+pip install --require-hashes -r requirements.txt     # once for each version, in its own virtual environment (Python 3.14)
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --forwarded-allow-ips 127.0.0.1 --no-server-header
 ```
 

@@ -1,0 +1,3 @@
+# For running the tests. A real server doesn't need these.
+-r requirements.in
+pytest>=9.0.3,<10
