@@ -95,7 +95,7 @@ export class AdminSignInComponent {
       next: (res) => {
         this.loading.set(false);
         if (res.user.role === 'ADMIN') return;
-        this.auth.logout();
+        this.auth.endSession();
         this.error.set(NOT_A_MODERATOR);
       },
       error: (err) => {

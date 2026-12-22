@@ -1,24 +1,33 @@
 import { Injectable, OnDestroy, effect, inject, signal, untracked } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, Subject, finalize, takeUntil, tap } from 'rxjs';
 import { apiErrorMessage } from '../../errors/api-error';
 import { Campaign, ProofDocument, VerificationResult } from '../../models/campaign.model';
 import { AiService } from '../../services/ai.service';
 import { AuthService } from '../../services/auth.service';
 import { CampaignService } from '../../services/campaign.service';
-import { DraftSaveService } from '../../services/draft-save.service';
+import { BLANK_DRAFT, DraftSaveService, FundraiserDraft } from '../../services/draft-save.service';
 
 const WRITING_TOOL_DOWN = 'The writing tool isn’t available right now. Please write it yourself.';
 /** How long typing must pause before the draft is saved. */
 const SAVE_AFTER = 800;
 
 const emptyForm = () => ({
-  title: '', category: 'MEDICAL', city: '', state: '',
-  beneficiary_type: 'FAMILY', beneficiary_name: '', relationship: '',
-  goal_amount: 500000, deadline: '', short_description: '', story: '',
-  hospital_name: '', hospital_patient_uhid: '',
-  is_80g_tax_exempt: false, direct_hospital_transfer: false,
-  cover_image_url: '', organizer_name: '', organizer_phone: '',
+  ...BLANK_DRAFT,
+  title: '', city: '', state: '', beneficiary_name: '', relationship: '', short_description: '', story: '',
+  hospital_name: '', hospital_patient_uhid: '', cover_image_url: '', organizer_name: '', organizer_phone: '',
 });
+const emptyHints = () => ({ condition: '', treatment: '', patient: '' });
+
+/** How the notice names the answers that came back, in the order of the form. */
+const ANSWER_NAMES: Record<keyof FundraiserDraft, string> = {
+  beneficiary_type: 'who it’s for',
+  category: 'the cause',
+  goal_amount: 'the amount',
+  deadline: 'the closing date',
+  direct_hospital_transfer: 'paying the hospital directly',
+  is_80g_tax_exempt: 'the Section 80G box',
+};
+const listed = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /**
  * Everything the "Start a fundraiser" form knows, and what it asks of the server.
@@ -32,7 +41,7 @@ export class CreateFormService implements OnDestroy {
   private drafts = inject(DraftSaveService);
 
   form = emptyForm();
-  aiHints = { condition: '', treatment: '', patient: '' };
+  aiHints = emptyHints();
 
   readonly enhancing = signal(false);
   readonly enhanceError = signal('');
@@ -49,25 +58,38 @@ export class CreateFormService implements OnDestroy {
   readonly submitting = signal(false);
   readonly submitError = signal('');
 
-  /** When the answers on screen were saved, if they came from an earlier visit. */
-  readonly restoredFrom = signal<number | null>(null);
+  /** Which answers on screen came from an earlier visit, in words, and when they were saved. */
+  readonly restored = signal<{ savedAt: number; answers: string } | null>(null);
+  /** The form was emptied. Replies still on their way belong to the old answers and are ignored. */
+  readonly emptied = new Subject<void>();
   private userId = this.auth.currentUser()?.id;
+  /** Whose answers are on screen. It outlasts a session the server ended, so nobody else is shown them. */
+  private owner = this.userId;
   private touched = false;
   private saveTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     this.restoreDraft();
-    // Someone who signs in part-way keeps what they have typed; otherwise their saved draft appears.
     effect(() => {
       const id = this.auth.currentUser()?.id;
-      untracked(() => {
-        if (id === this.userId) return;
-        this.saveNow();
-        this.userId = id;
-        if (this.touched) this.scheduleSave();
-        else this.restoreDraft();
-      });
+      untracked(() => this.personChanged(id));
     }, { allowSignalWrites: true });
+  }
+
+  /**
+   * Someone who signs in part-way keeps what they have typed; otherwise their saved draft appears. Signing out, here or
+   * in another tab, empties the form. When only the session ran out, the answers wait for the same person.
+   */
+  private personChanged(id: number | undefined): void {
+    if (id === this.userId) return;
+    this.cancelSave();
+    this.userId = id;
+    const stays = id === undefined ? this.auth.endedByServer() : this.owner === undefined || this.owner === id;
+    if (!stays) this.empty();
+    if (id === undefined) return;
+    this.owner = id;
+    if (this.touched) this.scheduleSave();
+    else this.restoreDraft();
   }
 
   ngOnDestroy(): void {
@@ -86,12 +108,26 @@ export class CreateFormService implements OnDestroy {
   saveNow(): void {
     if (this.saveTimer === undefined) return;
     this.cancelSave();
-    if (this.userId !== undefined) this.drafts.save(this.userId, this.form);
+    // Not after signing out, which has just removed the draft.
+    if (this.userId !== undefined && this.userId === this.auth.currentUser()?.id) this.drafts.save(this.userId, this.form);
   }
 
   startAgain(): void {
     this.forgetDraft();
+    this.empty();
+  }
+
+  private empty(): void {
+    this.touched = false;
+    this.owner = this.userId;
     this.form = emptyForm();
+    this.aiHints = emptyHints();
+    this.documents.set([]);
+    this.checkResult.set(null);
+    this.restored.set(null);
+    for (const busy of [this.enhancing, this.verifying]) busy.set(false);
+    for (const message of [this.enhanceError, this.uploadError, this.verifyError, this.submitError]) message.set('');
+    this.emptied.next();
   }
 
   private scheduleSave(): void {
@@ -108,13 +144,14 @@ export class CreateFormService implements OnDestroy {
     const saved = this.userId === undefined ? null : this.drafts.load(this.userId);
     if (!saved) return;
     Object.assign(this.form, saved.draft);
-    this.restoredFrom.set(saved.savedAt);
+    const fields = (Object.keys(ANSWER_NAMES) as (keyof FundraiserDraft)[]).filter((field) => field in saved.draft);
+    this.restored.set({ savedAt: saved.savedAt, answers: listed.format(fields.map((field) => ANSWER_NAMES[field])) });
   }
 
   private forgetDraft(): void {
     this.cancelSave();
     this.touched = false;
-    this.restoredFrom.set(null);
+    this.restored.set(null);
     if (this.userId !== undefined) this.drafts.clear(this.userId);
   }
 
@@ -138,7 +175,7 @@ export class CreateFormService implements OnDestroy {
       hospital_name: this.form.hospital_name,
       beneficiary_name: this.form.beneficiary_name || undefined,
       story: this.aiHints.condition + ' ' + this.aiHints.treatment + ' ' + this.aiHints.patient,
-    }).subscribe({
+    }).pipe(takeUntil(this.emptied)).subscribe({
       next: (res) => {
         const draft = res.structured_story || res.enhanced_story;
         if (draft) {
@@ -162,7 +199,7 @@ export class CreateFormService implements OnDestroy {
     this.uploading.set(true);
     let remaining = files.length;
     for (const file of files) {
-      this.ai.uploadProofDocument(file, this.documentType).pipe(finalize(() => {
+      this.ai.uploadProofDocument(file, this.documentType).pipe(takeUntil(this.emptied), finalize(() => {
         remaining--;
         if (remaining === 0) this.uploading.set(false);
       })).subscribe({
@@ -196,7 +233,7 @@ export class CreateFormService implements OnDestroy {
       city: this.form.city || undefined,
       state: this.form.state || undefined,
       documents: this.documents(),
-    }).subscribe({
+    }).pipe(takeUntil(this.emptied)).subscribe({
       next: (res) => {
         this.checkResult.set(res);
         this.verifying.set(false);
@@ -235,6 +272,7 @@ export class CreateFormService implements OnDestroy {
       direct_hospital_transfer: form.direct_hospital_transfer,
       proof_documents: this.documents(),
     }).pipe(
+      takeUntil(this.emptied),
       tap({
         next: () => this.forgetDraft(),
         error: (err) => this.submitError.set(apiErrorMessage(err, 'Submission failed. Please try again.')),

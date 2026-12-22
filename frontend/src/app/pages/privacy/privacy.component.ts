@@ -54,10 +54,15 @@ import { SITE } from '../../shared/site-info';
 
           <h2 appReveal>On your device</h2>
           <p>
-            Your browser keeps your sign-in and your light or dark setting. If you start a fundraiser while signed in, it
-            also keeps your unsent story and answers for up to 14 days, but not the names, your mobile number, the
-            hospital ID or your documents. We don’t use advertising or tracking
+            Your browser keeps your sign-in, with your name and your email or mobile number, until you sign out. It also
+            keeps your light or dark setting. We don’t use advertising or tracking
             cookies. The page’s lettering is loaded from Google Fonts, and the payment window from Razorpay.
+          </p>
+          <p>
+            If you start a fundraiser while signed in, your browser also remembers a few answers until you send it: who it
+            is for, the cause, the amount, the closing date and the two tick boxes. They are deleted when you sign out, or
+            after 14 days. Nothing you write is kept there: not the title, the story, any name, the hospital, the place or
+            your mobile number, and not your documents. If you close the page before sending, you will have to write those again.
           </p>
 
           <ng-container *ngIf="site.email">

@@ -253,7 +253,8 @@ To stop a pull request from being merged while a check fails, turn this on once 
 
 - **Pages in parts.** The fundraiser, create and moderation pages each load their data and lay out components from their own folder. State that must survive a change of part or tab lives in a service the page provides: `create-form.service.ts`, `moderation-queue.service.ts` and `donations-ledger.service.ts`.
 - **Donations.** `donation-checkout.service.ts` runs a donation from order to recorded receipt, and finishes even if the donor leaves the page. It never decides that a payment is good; the server does.
-- **Saved drafts.** `draft-save.service.ts` keeps a signed-in person's unsent fundraiser in `localStorage` for up to 14 days, and removes it once it is sent. Only the fields in its `FIELDS` list are written. Documents, the name fields, the mobile number and the hospital ID are never on that list, and PAN or Aadhaar numbers typed into the text are taken out first. If you add a field, update the "On your device" part of the privacy page to match.
+- **Saved drafts.** `draft-save.service.ts` keeps a few answers of a signed-in person's unsent fundraiser in `localStorage` for up to 14 days: the cause, who it is for, the amount, the closing date and the two tick boxes. Nothing a person writes is ever stored, because any text can describe someone's health and filtering can't make it safe. If you add a field, it must not be free text; update the notice in `create-form.service.ts` and the "On your device" part of the privacy page to match.
+- **Signing out** (`AuthService.logout`) deletes the person's draft and empties an open form, in every tab. When the server ends a session (`endSession`), the form stays on screen for the same person only, so a long story isn't lost to an expired token.
 - **Tests.** Page tests use what a visitor sees, through the helpers in `src/testing/page.ts`, so they keep working when the code behind a page moves.
 
 ---

@@ -46,7 +46,7 @@ export class ModerationQueueService {
       },
       error: (err) => {
         // 401 signs the moderator out centrally (error.interceptor.ts); 403 means the account is no longer a moderator.
-        if (err?.status === 403) this.auth.logout();
+        if (err?.status === 403) this.auth.endSession();
         this.error.set(apiErrorMessage(err, 'The queue could not be loaded.'));
         this.loading.set(false);
       },

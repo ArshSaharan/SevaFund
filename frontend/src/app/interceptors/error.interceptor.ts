@@ -17,7 +17,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((err: unknown) => {
       const refused = err instanceof HttpErrorResponse && err.status === 401 && !isSignInUrl(req.url);
       // Only if it is still the current token: someone may have signed in again while this request was under way.
-      if (refused && sentToken && auth.token() === sentToken) auth.logout();
+      if (refused && sentToken && auth.token() === sentToken) auth.endSession();
       return throwError(() => err);
     }),
   );

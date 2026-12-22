@@ -1,3 +1,4 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Page, fundraiser, person, provideFakeServer, signedInAs } from '../../../testing/page';
@@ -138,52 +139,86 @@ describe('Start a fundraiser', () => {
   describe('the draft in this browser', () => {
     const KEY = 'sevafund_draft_7';
     const stored = () => localStorage.getItem(KEY);
+    const auth = () => TestBed.inject(AuthService);
+    const value = (selector: string) => page.get<HTMLInputElement>(selector).value;
+    const notice = () => page.find('[role=status]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     /** The visitor leaves and opens the page again. */
-    const comeBack = () => {
+    const comeBack = async () => {
       fixture.destroy();
       start();
-    };
-
-    it('brings the answers back, and says what it did not keep', async () => {
-      await fillFirstPart();
-      comeBack();
       await page.settle();
-      expect(page.get<HTMLInputElement>('#title').value).toBe('Heart surgery for my father');
-      expect(page.get<HTMLInputElement>('#goal').value).toBe('250000');
-      expect(page.get<HTMLInputElement>('#ben').value).toBe('');
-      expect(page.text('[role=status]')).toContain('names, your mobile number, the hospital ID and your documents were not kept');
-      expect(part()).toContain('1. Who and how much');
-    });
-
-    it('never writes names, the phone number, the hospital ID, documents, hints or ID numbers', async () => {
+    };
+    /** Every part is filled in, with something private in each field that takes text. */
+    async function fillEverything(): Promise<void> {
       await fillFirstPart();
+      await page.type('#state', 'Tamil Nadu');
+      await page.type('#deadline', '2027-01-31');
       next();
+      await page.type('#hosp', 'CMC Hospital');
       await page.type('#uhid', 'UHID-77');
+      page.click('input[name=direct_hospital]');
       await page.type('#ai1', 'Private hint');
-      await page.type('#story', 'His PAN is ABCDE1234F and Aadhaar 2345 6789 0123.');
+      await page.type('#story', 'He has a blocked artery. PAN ABCDE1234F, Aadhaar 2345 6789 0123.');
       next();
       upload('estimate.pdf');
       page.answer('/documents/upload', DOCUMENT, 201);
       await page.type('#org', 'Meera Organiser');
       await page.type('#orgp', '9876543210');
+    }
+    const PRIVATE = ['Heart surgery', 'needs surgery', 'Ram Nair', 'father', 'Vellore', 'Tamil Nadu', 'CMC', 'UHID-77', 'Private hint',
+      'blocked artery', 'ABCDE1234F', '6789', 'estimate', 'private/e.pdf', 'Meera Organiser', '9876543210'];
+
+    it('writes nothing the person wrote, anywhere in the browser’s storage', async () => {
+      await fillEverything();
       fixture.destroy();
-      expect(stored()).toContain('Heart surgery for my father');
-      for (const secret of ['Ram Nair', 'UHID-77', 'Private hint', 'ABCDE1234F', '6789', 'estimate', 'private/e.pdf', 'Meera Organiser', '9876543210']) {
-        expect(stored()).withContext(secret).not.toContain(secret);
-      }
-      start();
-      next();
-      expect(page.text()).withContext('the removed numbers must be dealt with before sending').toContain('blanks to fill in');
+      expect(JSON.parse(stored()!).draft).toEqual({ goal_amount: 250000, deadline: '2027-01-31', direct_hospital_transfer: true });
+      const everything = JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage });
+      for (const secret of PRIVATE) expect(everything).withContext(secret).not.toContain(secret);
     });
 
-    it('saves shortly after typing stops, and when the tab is closed', async () => {
-      await page.type('#title', 'First');
+    it('brings back the answers it kept and names exactly those', async () => {
+      await fillEverything();
+      await comeBack();
+      expect(value('#goal')).toBe('250000');
+      expect(value('#deadline')).toBe('2027-01-31');
+      for (const id of ['#title', '#ben', '#rel', '#city', '#state', '#short']) expect(value(id)).withContext(id).toBe('');
+      expect(notice()).toContain('are back: the amount, the closing date, and paying the hospital directly.');
+      expect(notice()).toContain('Nothing you write, such as the title, the names or the story, is kept on this device, and neither are your documents');
+      expect(part()).toContain('1. Who and how much');
+      next();
+      await page.settle();
+      expect(value('#story')).toBe('');
+      expect(value('#uhid')).toBe('');
+      expect(page.get<HTMLInputElement>('input[name=direct_hospital]').checked).toBeTrue();
+    });
+
+    it('does not claim to have brought anything back when only text was entered', async () => {
+      await page.type('#title', 'Heart surgery for my father');
+      await comeBack();
+      expect(stored()).toBeNull();
+      expect(notice()).toBe('');
+    });
+
+    it('starts clean, without a notice, when the saved draft is damaged, too old or from the earlier format', async () => {
+      const old = { goal_amount: 90000, story: 'Private story', title: 'Old title' };
+      for (const junk of ['{', JSON.stringify({ savedAt: Date.now(), draft: old }), JSON.stringify({ version: 2, savedAt: Date.now() - 15 * 86_400_000, draft: old })]) {
+        localStorage.setItem(KEY, junk);
+        await comeBack();
+        expect(value('#goal')).withContext(junk).toBe('500000');
+        expect(value('#title')).toBe('');
+        expect(notice()).toBe('');
+        expect(stored()).toBeNull();
+      }
+    });
+
+    it('saves shortly after a change, and when the tab is closed', async () => {
+      await page.type('#goal', '1111');
       expect(stored()).toBeNull();
       await page.settle(900);
-      expect(stored()).toContain('First');
-      await page.type('#title', 'Second');
+      expect(stored()).toContain('1111');
+      await page.type('#goal', '2222');
       window.dispatchEvent(new Event('pagehide'));
-      expect(stored()).toContain('Second');
+      expect(stored()).toContain('2222');
     });
 
     it('is gone once the fundraiser is sent, but not when sending fails', async () => {
@@ -202,56 +237,179 @@ describe('Start a fundraiser', () => {
 
     it('can be thrown away', async () => {
       await fillFirstPart();
-      comeBack();
+      await comeBack();
       page.click('[role=status] button', 'Start again');
       await page.settle();
-      expect(page.get<HTMLInputElement>('#title').value).toBe('');
+      expect(value('#goal')).toBe('500000');
       expect(page.find('[role=status]')).toBeNull();
       fixture.destroy();
       expect(stored()).toBeNull();
     });
 
-    it('belongs to one person, and is not kept for someone who is signed out', async () => {
-      const auth = TestBed.inject(AuthService);
-      await fillFirstPart();
-      fixture.destroy();
-      auth.logout();
-      start();
+    it('is not kept for someone who is signed out', async () => {
+      auth().logout();
       await page.settle();
-      expect(page.get<HTMLInputElement>('#title').value).toBe('');
-      await page.type('#title', 'Typed while signed out');
+      await page.type('#goal', '1234');
+      await page.settle(900);
       fixture.destroy();
-      expect(Object.keys(localStorage).filter((k) => k.includes('draft'))).toEqual([KEY]);
-      auth.currentUser.set(person('USER', { id: 8 }));
-      start();
-      await page.settle();
-      expect(page.get<HTMLInputElement>('#title').value).toBe('');
+      expect(Object.keys(localStorage).filter((k) => k.includes('draft'))).toEqual([]);
     });
 
     it('keeps what was typed before signing in', async () => {
-      const auth = TestBed.inject(AuthService);
       fixture.destroy();
-      auth.logout();
+      auth().logout();
       start();
       await page.type('#title', 'Typed first');
-      auth.currentUser.set(person());
+      await page.type('#goal', '1234');
+      auth().currentUser.set(person());
       await page.settle();
-      expect(page.get<HTMLInputElement>('#title').value).toBe('Typed first');
+      expect(value('#title')).toBe('Typed first');
       fixture.destroy();
-      expect(stored()).toContain('Typed first');
+      expect(stored()).toContain('1234');
+      expect(stored()).not.toContain('Typed first');
     });
 
-    it('appears when its owner signs in on an untouched form', async () => {
-      const auth = TestBed.inject(AuthService);
-      await fillFirstPart();
-      fixture.destroy();
-      auth.logout();
-      start();
-      await page.settle();
-      auth.currentUser.set(person());
-      await page.settle();
-      await page.settle();
-      expect(page.get<HTMLInputElement>('#title').value).toBe('Heart surgery for my father');
+    describe('when somebody signs out', () => {
+      const signIn = async (id: number) => {
+        auth().login('someone@example.in', 'x').subscribe();
+        page.answer('/auth/login', { access_token: `token-${id}`, token_type: 'bearer', user: person('USER', { id }) });
+        await page.settle();
+        await page.settle();
+      };
+
+      it('deletes the draft and empties the form, back at the first part', async () => {
+        await fillEverything();
+        window.dispatchEvent(new Event('pagehide'));
+        expect(stored()).not.toBeNull();
+        await page.type('#orgp', '9000000000');                 // a change that is still waiting to be saved
+        auth().logout();
+        await page.settle(900);
+        expect(stored()).toBeNull();
+        expect(part()).toContain('1. Who and how much');
+        for (const id of ['#title', '#ben', '#city', '#short']) expect(value(id)).withContext(id).toBe('');
+        next();
+        await page.settle();
+        expect(value('#story') + value('#uhid') + value('#ai1')).toBe('');
+        next();
+        expect(page.all('.files li').length).toBe(0);
+        fixture.destroy();
+        expect(stored()).toBeNull();
+      });
+
+      it('writes nothing back even if the page closes at that very moment', async () => {
+        await page.type('#goal', '4321');
+        auth().logout();
+        window.dispatchEvent(new Event('pagehide'));
+        fixture.destroy();
+        expect(stored()).toBeNull();
+      });
+
+      it('shows and saves nothing of the first person for the next one', async () => {
+        await fillEverything();
+        auth().logout();
+        await signIn(8);
+        await page.settle(900);
+        expect(value('#title') + value('#ben') + value('#city')).toBe('');
+        expect(value('#goal')).toBe('500000');
+        expect(notice()).toBe('');
+        await page.type('#goal', '777');
+        fixture.destroy();
+        expect(Object.keys(localStorage).filter((k) => k.includes('draft'))).toEqual(['sevafund_draft_8']);
+        expect(JSON.parse(localStorage.getItem('sevafund_draft_8')!).draft).toEqual({ goal_amount: 777 });
+      });
+
+      it('does not bring the draft back for the same person either', async () => {
+        await fillFirstPart();
+        auth().logout();
+        await signIn(7);
+        expect(value('#goal')).toBe('500000');
+        expect(notice()).toBe('');
+      });
+
+      it('drops replies that were still on their way', async () => {
+        await fillFirstPart();
+        next();
+        await page.type('#ai1', 'Blocked artery');
+        page.click('.helper button');
+        const reply = TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/ai/enhance-story'));
+        auth().logout();
+        await page.settle();
+        expect(reply.cancelled).toBeTrue();
+        next();
+        await page.settle();
+        expect(value('#story')).toBe('');
+        expect(page.find<HTMLButtonElement>('.helper button')?.disabled).toBeFalse();
+      });
+
+      it('follows a sign-out in another tab', async () => {
+        await fillEverything();
+        await page.settle(900);
+        // What the other tab's logout() does to the storage both share.
+        for (const key of [KEY, 'sevafund_token', 'sevafund_user']) localStorage.removeItem(key);
+        await page.type('#orgp', '9000000000');
+        window.dispatchEvent(new StorageEvent('storage', { key: 'sevafund_token' }));
+        await page.settle(900);
+        expect(value('#title')).toBe('');
+        fixture.destroy();
+        expect(stored()).toBeNull();
+      });
+
+      it('follows another tab to a different account', async () => {
+        await fillFirstPart();
+        localStorage.removeItem(KEY);
+        localStorage.setItem('sevafund_draft_8', JSON.stringify({ version: 2, savedAt: Date.now(), draft: { goal_amount: 888 } }));
+        localStorage.setItem('sevafund_token', 'token-8');
+        localStorage.setItem('sevafund_user', JSON.stringify(person('USER', { id: 8 })));
+        window.dispatchEvent(new StorageEvent('storage', { key: 'sevafund_user' }));
+        await page.settle();
+        await page.settle();
+        expect(value('#title')).toBe('');
+        expect(value('#goal')).toBe('888');
+        fixture.destroy();
+        expect(stored()).toBeNull();
+      });
+    });
+
+    describe('when the server ends the session', () => {
+      const expire = async () => {
+        auth().endSession();
+        await page.settle();
+      };
+      const signInAs = async (id: number) => {
+        auth().currentUser.set(person('USER', { id }));
+        await page.settle();
+        await page.settle();
+      };
+
+      it('keeps the form for the same person', async () => {
+        await fillFirstPart();
+        await expire();
+        expect(value('#title')).toBe('Heart surgery for my father');
+        await signInAs(7);
+        expect(value('#title')).toBe('Heart surgery for my father');
+        fixture.destroy();
+        expect(stored()).toContain('250000');
+      });
+
+      it('but not for anyone else', async () => {
+        await fillFirstPart();
+        await expire();
+        await signInAs(8);
+        expect(value('#title')).toBe('');
+        expect(value('#goal')).toBe('500000');
+      });
+
+      it('and keeps the saved draft for when they return', async () => {
+        await fillFirstPart();
+        fixture.destroy();
+        await Promise.resolve();
+        auth().endSession();
+        start();
+        await page.settle();
+        expect(value('#goal')).toBe('500000');
+        await signInAs(7);
+        expect(value('#goal')).toBe('250000');
+      });
     });
   });
 });

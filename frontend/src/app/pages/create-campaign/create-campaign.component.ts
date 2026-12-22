@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
 import { DatePipe, NgIf } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { EMPTY, catchError } from 'rxjs';
@@ -35,10 +36,10 @@ import { SupportingDocumentsStepComponent } from './supporting-documents-step.co
         <strong>Sign in first.</strong> You need an account to upload documents and send the form. Use “Sign in” at the top of the page.
       </p>
 
-      <div class="notice" role="status" *ngIf="state.restoredFrom() as saved">
-        <strong>Your answers from {{ saved | date: 'd MMMM' }} are back.</strong>
-        The names, your mobile number, the hospital ID and your documents were not kept on this device, so please add them again.
-        <button type="button" class="text-link" (click)="startAgain()">Start again</button>
+      <div class="notice" role="status" *ngIf="state.restored() as saved">
+        <strong>Some of your answers from {{ saved.savedAt | date: 'd MMMM' }} are back:</strong> {{ saved.answers }}.
+        Nothing you write, such as the title, the names or the story, is kept on this device, and neither are your documents, so please add those again.
+        <button type="button" class="text-link" (click)="state.startAgain()">Start again</button>
       </div>
 
       <app-form-progress #progress [steps]="steps" [current]="currentStep"></app-form-progress>
@@ -92,9 +93,11 @@ export class CreateCampaignComponent {
     this.goTo(this.currentStep - 1);
   }
 
-  startAgain(): void {
-    this.state.startAgain();
-    if (this.currentStep > 0) this.goTo(0);
+  constructor() {
+    // Started again, or signed out: an empty form begins at its first part.
+    this.state.emptied.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.currentStep > 0) this.goTo(0);
+    });
   }
 
   submit(): void {

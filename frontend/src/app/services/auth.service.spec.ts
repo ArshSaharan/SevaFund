@@ -74,6 +74,43 @@ describe('AuthService session', () => {
     expect(auth.isAdmin()).toBeFalse();
   });
 
+  describe('and the unsent fundraiser', () => {
+    const draft = JSON.stringify({ version: 2, savedAt: Date.now(), draft: { goal_amount: 5 } });
+    beforeEach(() => {
+      localStorage.setItem('sevafund_draft_7', draft);
+      localStorage.setItem('sevafund_draft_8', draft);
+    });
+
+    it('goes when its owner signs out; another account’s stays theirs', () => {
+      auth.logout();
+      expect(localStorage.getItem('sevafund_draft_7')).toBeNull();
+      expect(localStorage.getItem('sevafund_draft_8')).toBe(draft);
+      expect(auth.endedByServer()).toBeFalse();
+    });
+
+    it('stays when the server ends the session, and other tabs can tell the difference', () => {
+      server.expectOne((r) => r.url.endsWith('/auth/me')).flush({ detail: 'expired' }, { status: 401, statusText: 'x' });
+      expect(auth.isAuthenticated()).toBeFalse();
+      expect(auth.endedByServer()).toBeTrue();
+      expect(localStorage.getItem('sevafund_draft_7')).toBe(draft);
+      auth.endedByServer.set(false);
+      fromAnotherTab('sevafund_token');
+      expect(auth.endedByServer()).toBeTrue();
+      auth.logout();
+      fromAnotherTab('sevafund_token');
+      expect(auth.endedByServer()).toBeFalse();
+    });
+  });
+
+  it('checks again when the browser brings back a page it had set aside', () => {
+    localStorage.removeItem('sevafund_token');
+    localStorage.removeItem('sevafund_user');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+    expect(auth.isAuthenticated()).toBeTrue();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(auth.isAuthenticated()).toBeFalse();
+  });
+
   it('ignores other storage, such as a saved draft', () => {
     const before = auth.currentUser();
     fromAnotherTab('sevafund_draft');
