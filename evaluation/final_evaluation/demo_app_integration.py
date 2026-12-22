@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 TMP = Path(tempfile.mkdtemp(prefix="sevafund-hybrid-v4-demo-"))
-os.environ.update({"DATABASE_URL": f"sqlite:///{TMP / 'demo.db'}", "GEMINI_API_KEY": "", "SEVAFUND_DEV_HYBRID_V4": "1",
+os.environ.update({"APP_ENV": "development", "DATABASE_URL": f"sqlite:///{TMP / 'demo.db'}", "GEMINI_API_KEY": "", "SEVAFUND_DEV_HYBRID_V4": "1",
                    "SEVAFUND_DEV_HYBRID_V4_GEMINI": "mock-approve"})
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))

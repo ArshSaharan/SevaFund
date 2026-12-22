@@ -3,6 +3,8 @@ import os
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from app import deployment
+from app.body_limit import BodyLimit
 from app.config import settings
 from app.cors import allowed_origins
 from app.database import engine, Base
@@ -17,6 +19,10 @@ from app.routers import (
     admin_router,
     documents_router
 )
+
+# Every check of the settings comes before the database is touched.
+deployment.check()
+ALLOWED_ORIGINS = allowed_origins(os.getenv("CORS_ALLOWED_ORIGINS"))
 
 # Initialize database schema tables
 Base.metadata.create_all(bind=engine)
@@ -38,23 +44,30 @@ Production-ready backend platform mirroring leading Indian crowdfunding architec
 - **AI Story Assistant**: Converts rough Hindi/English notes into transparent, high-trust fundraising pitches with itemized INR budget breakdowns.
 - **Admin Trust & Safety**: Moderator triage queue for flagged or borderline campaigns.
     """,
-    docs_url="/docs",
-    redoc_url="/redoc"
+    # The list of every route is for developers; a real server doesn't publish it.
+    docs_url="/docs" if deployment.is_development() else None,
+    redoc_url="/redoc" if deployment.is_development() else None,
+    openapi_url="/openapi.json" if deployment.is_development() else None
 )
 
 app.add_exception_handler(RequestValidationError, validation_error)
+
+app.add_middleware(BodyLimit)
 
 # Only the listed websites may call the API from a browser. Sign-in uses the Authorization header, never cookies, so
 # browsers are not allowed to send credentials of their own.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins(os.getenv("CORS_ALLOWED_ORIGINS")),
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
-# Industry Security Headers Middleware
+# The API answers with data, never with pages, so a browser has no reason to run, load or frame anything from it.
+API_POLICY = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+DOCS_PAGES = ("/docs", "/redoc")
+
 @app.middleware("http")
 async def add_security_headers(request, call_next):
     response = await call_next(request)
@@ -62,6 +75,10 @@ async def add_security_headers(request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if not request.url.path.startswith(DOCS_PAGES):
+        response.headers["Content-Security-Policy"] = API_POLICY
+    # Answers can hold donors' details; no browser or proxy may keep a copy.
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 # Register API Routers
@@ -80,6 +97,8 @@ app.include_router(dev_hybrid_v4_router, prefix=settings.API_PREFIX)
 
 @app.get("/", tags=["Health"])
 def root_index():
+    if not deployment.is_development():
+        return {"status": "healthy"}
     return {
         "status": "healthy",
         "service": settings.APP_NAME,

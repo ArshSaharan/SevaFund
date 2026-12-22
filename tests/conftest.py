@@ -22,6 +22,7 @@ for _name in sorted(n for n in _names if CREDENTIAL_NAME.search(n)):
     os.environ[_name] = ""
 # Isolated tests sign tokens with a fresh random key, never the developer's .env key or a public default.
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)
+os.environ["APP_ENV"] = "development"                             # tests/test_deployment.py covers production
 os.environ["CORS_ALLOWED_ORIGINS"] = "https://site.test"            # a made-up site, whatever the developer's .env allows
 os.environ["DATABASE_URL"] = "sqlite:///./test_crowdfund.db"     # the application engine never opens crowdfund.db
 

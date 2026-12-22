@@ -23,7 +23,16 @@ def seed_password(name: str) -> str:
     return value
 
 
+def refuse_on_a_real_server() -> None:
+    """Seeding deletes every table first."""
+    env = os.getenv("APP_ENV", "").strip().lower()
+    if env != "development" and (env or engine.dialect.name != "sqlite"):
+        raise SystemExit("Refusing to seed: this deletes every fundraiser, donation and account in DATABASE_URL. "
+                         "If this really is a development database, set APP_ENV=development.")
+
+
 def seed():
+    refuse_on_a_real_server()
     user_password, admin_password = seed_password("SEED_USER_PASSWORD"), seed_password("SEED_ADMIN_PASSWORD")
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
