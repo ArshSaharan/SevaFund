@@ -99,6 +99,7 @@ describe('Moderation', () => {
     page.answer('/admin/donations', LEDGER);
     expect(page.text('table')).toContain('PAN: ABCDE1234F');
     await page.type('input.search-input', 'asha');
+    await page.settle(300); // a search waits for a pause in the typing
     page.answer('/admin/donations?search=asha', { items: [] });
     expect(page.text()).toContain('No donations match');
     await page.type('select', page.get<HTMLOptionElement>('option', '#3').value);
@@ -108,6 +109,121 @@ describe('Moderation', () => {
     page.answer('/admin/donations?campaign_id=3&search=asha', LEDGER);
     await page.settle();
     expect(page.get<HTMLInputElement>('input.search-input').value).toBe('asha');
+  });
+
+  describe('donations search', () => {
+    const PAUSE = 300;
+    const url = (search: string) => '/admin/donations' + (search ? `?search=${search}` : '');
+    const gift = (donor_name: string) => ({ items: [{ ...GIFT, donor_name }], summary: LEDGER.summary });
+    const donors = () => page.all('.donor-title strong').map((el) => el.textContent);
+    const field = () => page.get<HTMLInputElement>('input.search-input');
+    /** One key press after another, without a pause. */
+    const type = (...texts: string[]) => {
+      for (const text of texts) {
+        field().value = text;
+        field().dispatchEvent(new Event('input', { bubbles: true }));
+        page.text();
+      }
+    };
+
+    beforeEach(async () => {
+      load();
+      page.click('.filter-pill', 'Donations');
+      page.answer(url(''), gift('Everyone'));
+      await page.settle();
+    });
+
+    it('sends one request for a quickly typed word', async () => {
+      type('a', 'as', 'ash', 'asha');
+      page.noRequest('/admin/donations');
+      expect(page.text()).toContain('Loading donations…');
+      expect(donors()).withContext('the old list is not shown for the new search').toEqual([]);
+      await page.settle(PAUSE);
+      page.answer(url('asha'), gift('Asha'));
+      expect(donors()).toEqual(['Asha']);
+      expect(page.text()).not.toContain('Loading donations…');
+    });
+
+    it('drops a slower, older request as soon as the search changes', async () => {
+      type('as');
+      await page.settle(PAUSE);
+      const older = page.request(url('as'));
+      type('ravi');
+      expect(older.cancelled).toBeTrue();
+      await page.settle(PAUSE);
+      page.answer(url('ravi'), gift('Ravi'));
+      expect(donors()).toEqual(['Ravi']);
+    });
+
+    it('also drops it for another fundraiser or a fresh look at the tab', async () => {
+      type('as');
+      await page.settle(PAUSE);
+      const older = page.request(url('as'));
+      await page.type('select', page.get<HTMLOptionElement>('option', '#3').value);
+      expect(older.cancelled).toBeTrue();
+      const second = page.request('/admin/donations?campaign_id=3&search=as');
+      page.click('.filter-pill', 'Donations');
+      expect(second.cancelled).toBeTrue();
+      page.answer('/admin/donations?campaign_id=3&search=as', gift('Asha'));
+      expect(donors()).toEqual(['Asha']);
+    });
+
+    it('shows everything again at once when the search is cleared, whatever was still coming', async () => {
+      type('asha');
+      await page.settle(PAUSE);
+      const older = page.request(url('asha'));
+      type('');
+      expect(older.cancelled).toBeTrue();
+      page.answer(url(''), gift('Everyone'));
+      expect(donors()).toEqual(['Everyone']);
+      await page.settle(PAUSE);
+      page.noRequest('/admin/donations');
+    });
+
+    it('asks nothing when the search ends up as it was', async () => {
+      type('a', '');
+      expect(donors()).toEqual(['Everyone']);
+      type('  ');
+      await page.settle(PAUSE);
+      page.noRequest('/admin/donations');
+      expect(donors()).toEqual(['Everyone']);
+    });
+
+    it('says when nothing matches, and goes on from there', async () => {
+      type('zzz');
+      await page.settle(PAUSE);
+      page.answer(url('zzz'), { items: [], summary: LEDGER.summary });
+      expect(page.text()).toContain('No donations match.');
+      type('asha');
+      expect(page.text()).not.toContain('No donations match.');
+      await page.settle(PAUSE);
+      page.answer(url('asha'), gift('Asha'));
+      expect(donors()).toEqual(['Asha']);
+    });
+
+    for (const status of [0, 500]) {
+      it(`explains a failed search (${status}), shows no older figures, and can search again`, async () => {
+        type('asha');
+        await page.settle(PAUSE);
+        page.answer(url('asha'), {}, status);
+        expect(page.get('[role=alert]').textContent).toBeTruthy();
+        expect(donors()).toEqual([]);
+        expect(page.find('.ledger-stats-cluster')).toBeNull();
+        expect(page.text()).not.toContain('Loading donations…');
+        type('ash', 'asha');
+        expect(page.find('[role=alert]')).toBeNull();
+        await page.settle(PAUSE);
+        page.answer(url('asha'), gift('Asha'));
+        expect(donors()).toEqual(['Asha']);
+      });
+    }
+
+    it('stops asking when the page is left', async () => {
+      type('asha');
+      fixture.destroy();
+      await page.settle(PAUSE).catch(() => undefined);
+      page.noRequest('/admin/donations');
+    });
   });
 
   it('shows the decision log, and reads it again when its tab is pressed again', () => {

@@ -19,7 +19,7 @@ import { plain } from './plain-words';
           <p class="card-subhead">Every recorded donation, with its payment reference.</p>
         </div>
 
-        <div class="ledger-stats-cluster" *ngIf="ledger.summary() as sum">
+        <div class="ledger-stats-cluster" *ngIf="!ledger.error() && ledger.summary() as sum">
           <div class="cluster-stat">
             <span>Collected</span>
             <strong>₹{{ sum.total_amount_raised | number:'1.2-2' }}</strong>
@@ -43,7 +43,7 @@ import { plain } from './plain-words';
             class="input search-input"
             placeholder="Search by donor, phone, PAN, reference or patient"
             [(ngModel)]="ledger.search"
-            (input)="ledger.load()"
+            (input)="ledger.searchChanged()"
           />
         </div>
         <select class="input campaign-select" [(ngModel)]="ledger.campaignId" (change)="ledger.load()">
