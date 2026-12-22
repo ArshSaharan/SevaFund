@@ -1,5 +1,4 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewChild, inject, signal } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { gsap, reducedMotion } from '../../animation';
 import { MARK_HOOKS_PATH } from '../logo/brand-mark';
 import { FIELD_SIZE, buildMarkField } from './mark-field';
@@ -15,11 +14,13 @@ import { FRAGMENT, VERTEX } from './liquid-shader';
  */
 @Component({
   selector: 'app-liquid-mark',
-  imports: [NgIf],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <canvas #canvas aria-hidden="true" [hidden]="plain()"></canvas>
-    <svg *ngIf="plain()" viewBox="0 0 100 100" aria-hidden="true"><path [attr.d]="hooks" fill="#fff"></path></svg>
+    @if (plain()) {
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path [attr.d]="hooks" fill="#fff"></path></svg>
+    }
   `,
   styles: [`
     :host { display: block; aspect-ratio: 1; }

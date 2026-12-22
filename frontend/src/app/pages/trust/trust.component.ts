@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { CountUpDirective, FillDirective, RevealDirective, SplitTextDirective } from '../../animation';
 import { SITE } from '../../shared/site-info';
@@ -10,7 +9,7 @@ import { SITE } from '../../shared/site-info';
  */
 @Component({
   selector: 'app-trust',
-  imports: [NgFor, NgIf, PageHeadComponent, CountUpDirective, FillDirective, RevealDirective, SplitTextDirective],
+  imports: [PageHeadComponent, CountUpDirective, FillDirective, RevealDirective, SplitTextDirective],
   templateUrl: './trust.component.html',
   styleUrl: './trust.component.css',
 })

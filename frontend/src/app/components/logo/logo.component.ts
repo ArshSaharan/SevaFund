@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { MARK_COIN, MARK_HOOKS_PATH, TILE_MARK_TRANSFORM, TILE_RADIUS } from './brand-mark';
 
 /**
@@ -13,7 +12,7 @@ import { MARK_COIN, MARK_HOOKS_PATH, TILE_MARK_TRANSFORM, TILE_RADIUS } from './
  */
 @Component({
   selector: 'app-logo',
-  imports: [NgIf],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg class="mark" viewBox="0 0 100 100" [attr.width]="size" [attr.height]="size" aria-hidden="true" focusable="false">
@@ -23,7 +22,9 @@ import { MARK_COIN, MARK_HOOKS_PATH, TILE_MARK_TRANSFORM, TILE_RADIUS } from './
         <circle class="coin" [attr.cx]="coin.cx" [attr.cy]="coin.cy" [attr.r]="coin.r"></circle>
       </g>
     </svg>
-    <span class="word" *ngIf="wordmark">SevaFund</span>
+    @if (wordmark) {
+      <span class="word">SevaFund</span>
+    }
   `,
   styles: [`
     :host {

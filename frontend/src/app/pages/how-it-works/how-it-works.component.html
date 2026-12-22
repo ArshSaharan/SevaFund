@@ -87,12 +87,14 @@
           </tr>
         </thead>
         <tbody appReveal [revealEach]="0.08">
-          <tr *ngFor="let a of examples">
-            <td>{{ rupees(a) }}</td>
-            <td class="num">₹0</td>
-            <td class="num" [appCount]="gatewayFee(a)"></td>
-            <td class="num" [appCount]="a - gatewayFee(a)"></td>
-          </tr>
+          @for (a of examples; track a) {
+            <tr>
+              <td>{{ rupees(a) }}</td>
+              <td class="num">₹0</td>
+              <td class="num" [appCount]="gatewayFee(a)"></td>
+              <td class="num" [appCount]="a - gatewayFee(a)"></td>
+            </tr>
+          }
         </tbody>
       </table>
     </div>
@@ -103,10 +105,12 @@
   <div class="container split">
     <h2 class="title" id="q-title" appSplit>Questions</h2>
     <div class="faq" appReveal>
-      <details *ngFor="let f of faqs">
-        <summary>{{ f.q }}</summary>
-        <p>{{ f.a }}</p>
-      </details>
+      @for (f of faqs; track f) {
+        <details>
+          <summary>{{ f.q }}</summary>
+          <p>{{ f.a }}</p>
+        </details>
+      }
     </div>
   </div>
 </section>

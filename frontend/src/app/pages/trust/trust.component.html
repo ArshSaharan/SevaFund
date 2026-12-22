@@ -14,16 +14,18 @@
     </p>
     <!-- The share of the score is drawn as the width of each bar, all on one scale -->
     <ul class="checks">
-      <li *ngFor="let c of checks" appReveal>
-        <div>
-          <h3>{{ c.question }}</h3>
-          <p>{{ c.looksAt }}</p>
-        </div>
-        <div class="share">
-          <p><strong [appCount]="c.weight" [countAs]="percent"></strong> of the score</p>
-          <div class="gauge" aria-hidden="true"><span [appFill]="(c.weight / 30) * 100"></span></div>
-        </div>
-      </li>
+      @for (c of checks; track c) {
+        <li appReveal>
+          <div>
+            <h3>{{ c.question }}</h3>
+            <p>{{ c.looksAt }}</p>
+          </div>
+          <div class="share">
+            <p><strong [appCount]="c.weight" [countAs]="percent"></strong> of the score</p>
+            <div class="gauge" aria-hidden="true"><span [appFill]="(c.weight / 30) * 100"></span></div>
+          </div>
+        </li>
+      }
     </ul>
   </div>
 </section>
@@ -40,12 +42,16 @@
     <div>
       <div class="scale" aria-hidden="true">
         <div class="ruler">
-          <span *ngFor="let b of bands" [class]="b.tone" [style.left.%]="b.from" [style.width.%]="b.to - b.from"><i [appFill]="100" [fillDelay]="b.from / 90"></i></span>
+          @for (b of bands; track b) {
+            <span [class]="b.tone" [style.left.%]="b.from" [style.width.%]="b.to - b.from"><i [appFill]="100" [fillDelay]="b.from / 90"></i></span>
+          }
         </div>
         <p><b style="left: 0">0</b><b style="left: 35%">35</b><b style="left: 50%">50</b><b style="left: 80%">80</b><b style="left: 100%">100</b></p>
       </div>
       <dl class="record" appReveal="wipe">
-        <div class="record-row" *ngFor="let b of bands"><dt><i class="key" [class]="'key ' + b.tone"></i>{{ b.range }}</dt><dd>{{ b.text }}</dd></div>
+        @for (b of bands; track b) {
+          <div class="record-row"><dt><i class="key" [class]="'key ' + b.tone"></i>{{ b.range }}</dt><dd>{{ b.text }}</dd></div>
+        }
       </dl>
     </div>
   </div>
@@ -70,10 +76,12 @@
   <div class="container split">
     <div>
       <h2 class="title" id="safe-title" appSplit>Giving safely</h2>
-      <p class="intro" appReveal *ngIf="site.email">
-        Seen something wrong? Write to <a class="text-link" [href]="'mailto:' + site.email">{{ site.email }}</a> with the
-        fundraiser’s link.
-      </p>
+      @if (site.email) {
+        <p class="intro" appReveal>
+          Seen something wrong? Write to <a class="text-link" [href]="'mailto:' + site.email">{{ site.email }}</a> with the
+          fundraiser’s link.
+        </p>
+      }
     </div>
     <ul class="plain" appReveal [revealEach]="0.09">
       <li>Pay only in the Razorpay window that opens on this site.</li>

@@ -1,5 +1,4 @@
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CountUpDirective } from '../../animation';
 import { AmountFieldComponent } from '../../components/amount-field/amount-field.component';
@@ -16,13 +15,15 @@ export type RecordedDonation = Extract<DonationOutcome, { kind: 'recorded' }>;
  */
 @Component({
   selector: 'app-donation-form',
-  imports: [AmountFieldComponent, CountUpDirective, FormsModule, KeepFocusDirective, NgFor, NgIf],
+  imports: [AmountFieldComponent, CountUpDirective, FormsModule, KeepFocusDirective],
   template: `
     <form (ngSubmit)="submit()">
       <fieldset>
         <legend class="form-label">Amount</legend>
         <div class="amounts">
-          <button type="button" *ngFor="let amt of quickAmounts" [class.on]="details.amount === amt" [attr.aria-pressed]="details.amount === amt" (click)="details.amount = amt">{{ rupees(amt) }}</button>
+          @for (amt of quickAmounts; track amt) {
+            <button type="button" [class.on]="details.amount === amt" [attr.aria-pressed]="details.amount === amt" (click)="details.amount = amt">{{ rupees(amt) }}</button>
+          }
         </div>
         <label class="sr-only" for="give-amount">Another amount in rupees</label>
         <app-amount-field fieldId="give-amount" [min]="minimum" [required]="true" [(amount)]="details.amount"></app-amount-field>
@@ -50,11 +51,13 @@ export type RecordedDonation = Extract<DonationOutcome, { kind: 'recorded' }>;
         <label class="form-label" for="d-phone">Mobile number <span>(optional)</span></label>
         <input id="d-phone" type="tel" class="input" [(ngModel)]="details.phone" name="donor_phone" maxlength="10" autocomplete="tel-national" />
       </div>
-      <div class="field" *ngIf="campaign.is_80g_tax_exempt">
-        <label class="form-label" for="d-pan">PAN <span>(only for a Section 80G receipt)</span></label>
-        <input id="d-pan" type="text" class="input pan" [(ngModel)]="details.pan" name="donor_pan" maxlength="10" autocomplete="off" />
-        <span class="field-hint">The organiser has marked this fundraiser as eligible for 80G.</span>
-      </div>
+      @if (campaign.is_80g_tax_exempt) {
+        <div class="field">
+          <label class="form-label" for="d-pan">PAN <span>(only for a Section 80G receipt)</span></label>
+          <input id="d-pan" type="text" class="input pan" [(ngModel)]="details.pan" name="donor_pan" maxlength="10" autocomplete="off" />
+          <span class="field-hint">The organiser has marked this fundraiser as eligible for 80G.</span>
+        </div>
+      }
       <div class="field">
         <label class="form-label" for="d-msg">Message <span>(optional, shown on this page)</span></label>
         <textarea id="d-msg" class="input" [(ngModel)]="details.message" name="message" rows="2"></textarea>
@@ -66,7 +69,9 @@ export type RecordedDonation = Extract<DonationOutcome, { kind: 'recorded' }>;
       <p class="field-hint">
         You pay in Razorpay’s window, by UPI, card or netbanking. SevaFund never sees your card or bank details.
       </p>
-      <p class="notice error mt-3" role="alert" *ngIf="error()">{{ error() }}</p>
+      @if (error()) {
+        <p class="notice error mt-3" role="alert">{{ error() }}</p>
+      }
     </form>
   `,
   styleUrl: './fees.css',

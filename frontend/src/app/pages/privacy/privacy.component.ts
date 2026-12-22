@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { RevealDirective } from '../../animation';
 import { SITE } from '../../shared/site-info';
@@ -10,7 +9,7 @@ import { SITE } from '../../shared/site-info';
  */
 @Component({
   selector: 'app-privacy',
-  imports: [NgIf, PageHeadComponent, RevealDirective],
+  imports: [PageHeadComponent, RevealDirective],
   template: `
     <app-page-head heading="What we collect, and who sees it" [weave]="7">
       <p class="lede">A plain description of what this site does with your details.</p>
@@ -65,10 +64,10 @@ import { SITE } from '../../shared/site-info';
             your mobile number, and not your documents. If you close the page before sending, you will have to write those again.
           </p>
 
-          <ng-container *ngIf="site.email">
+          @if (site.email) {
             <h2 appReveal>Questions or corrections</h2>
             <p>Write to <a class="text-link" [href]="'mailto:' + site.email">{{ site.email }}</a>.</p>
-          </ng-container>
+          }
         </div>
       </div>
     </section>

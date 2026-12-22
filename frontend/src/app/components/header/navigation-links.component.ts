@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 
@@ -14,12 +13,16 @@ export const MAIN_LINKS = [
 /** The links in the header on wide screens. MobileNavigationComponent takes over on small ones. */
 @Component({
   selector: 'app-navigation-links',
-  imports: [NgFor, NgIf, RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="links" aria-label="Main">
-      <a *ngFor="let l of links" [routerLink]="l.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ l.label }}</a>
-      <a *ngIf="auth.isAdmin()" routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Moderation</a>
+      @for (l of links; track l) {
+        <a [routerLink]="l.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ l.label }}</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Moderation</a>
+      }
     </nav>
   `,
   styles: [`

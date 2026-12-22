@@ -27,106 +27,146 @@ import { VerificationRecordComponent } from './verification-record.component';
     FundraiserHeaderComponent, FundraiserProgressComponent, VerificationRecordComponent,
   ],
   template: `
-    <p class="container state" *ngIf="loading()">Loading the fundraiser…</p>
+    @if (loading()) {
+      <p class="container state">Loading the fundraiser…</p>
+    }
 
-    <div class="container state" *ngIf="!loading() && !campaign()">
-      <ng-container *ngIf="loadError(); else missing">
-        <h1>We couldn’t load this fundraiser</h1>
-        <p role="alert">{{ loadError() }}</p>
-        <button type="button" class="btn btn-primary mt-4" (click)="load()">Try again</button>
-      </ng-container>
-      <ng-template #missing>
-        <h1>We couldn’t find this fundraiser</h1>
-        <p>It may have been removed, or the link may be wrong. If it’s yours and a moderator hasn’t approved it yet, sign in to see it.</p>
-        <a routerLink="/campaigns" class="btn btn-primary mt-4">See all fundraisers</a>
-      </ng-template>
-    </div>
+    @if (!loading() && !campaign()) {
+      <div class="container state">
+        @if (loadError()) {
+          <h1>We couldn’t load this fundraiser</h1>
+          <p role="alert">{{ loadError() }}</p>
+          <button type="button" class="btn btn-primary mt-4" (click)="load()">Try again</button>
+        } @else {
+          <h1>We couldn’t find this fundraiser</h1>
+          <p>It may have been removed, or the link may be wrong. If it’s yours and a moderator hasn’t approved it yet, sign in to see it.</p>
+          <a routerLink="/campaigns" class="btn btn-primary mt-4">See all fundraisers</a>
+        }
+      </div>
+    }
 
-    <ng-container *ngIf="!loading() && campaign() as c">
+    @if (!loading() && campaign(); as c) {
       <app-fundraiser-header [campaign]="c"></app-fundraiser-header>
-
       <div class="container layout">
         <div class="story-col">
           <!-- Anything that should stop a donor comes first -->
-          <p class="notice warn" role="status" *ngIf="blockedReason() as reason"><strong>Donations are off.</strong> {{ reason }}</p>
-
-          <img *ngIf="ownPhoto(c.cover_image_url) as src" class="cover" [src]="src" [alt]="'Photo supplied by the organiser of ' + c.title" />
-
+          @if (blockedReason(); as reason) {
+            <p class="notice warn" role="status"><strong>Donations are off.</strong> {{ reason }}</p>
+          }
+          @if (ownPhoto(c.cover_image_url); as src) {
+            <img class="cover" [src]="src" [alt]="'Photo supplied by the organiser of ' + c.title" />
+          }
           <dl class="record" appReveal="wipe">
-            <div class="record-row" *ngIf="beneficiaryOf(c) as name"><dt>For</dt><dd>{{ name }}</dd></div>
-            <div class="record-row" *ngIf="c.organizer_name"><dt>Organiser</dt><dd>{{ c.organizer_name }}</dd></div>
+            @if (beneficiaryOf(c); as name) {
+              <div class="record-row"><dt>For</dt><dd>{{ name }}</dd></div>
+            }
+            @if (c.organizer_name) {
+              <div class="record-row"><dt>Organiser</dt><dd>{{ c.organizer_name }}</dd></div>
+            }
             <div class="record-row"><dt>Cause</dt><dd>{{ categoryLabel(c.category) }}</dd></div>
-            <div class="record-row" *ngIf="c.hospital_name"><dt>Hospital</dt><dd>{{ c.hospital_name }}</dd></div>
-            <div class="record-row" *ngIf="placeOf(c) as place"><dt>Place</dt><dd>{{ place }}</dd></div>
-            <div class="record-row" *ngIf="c.direct_hospital_transfer"><dt>Payout</dt><dd>To the hospital’s bank account, as requested by the organiser</dd></div>
-            <div class="record-row" *ngIf="c.created_at"><dt>Started</dt><dd>{{ c.created_at | date: 'd MMMM y' }}</dd></div>
-            <div class="record-row" *ngIf="c.deadline"><dt>Closes</dt><dd>{{ c.deadline | date: 'd MMMM y' }}</dd></div>
+            @if (c.hospital_name) {
+              <div class="record-row"><dt>Hospital</dt><dd>{{ c.hospital_name }}</dd></div>
+            }
+            @if (placeOf(c); as place) {
+              <div class="record-row"><dt>Place</dt><dd>{{ place }}</dd></div>
+            }
+            @if (c.direct_hospital_transfer) {
+              <div class="record-row"><dt>Payout</dt><dd>To the hospital’s bank account, as requested by the organiser</dd></div>
+            }
+            @if (c.created_at) {
+              <div class="record-row"><dt>Started</dt><dd>{{ c.created_at | date: 'd MMMM y' }}</dd></div>
+            }
+            @if (c.deadline) {
+              <div class="record-row"><dt>Closes</dt><dd>{{ c.deadline | date: 'd MMMM y' }}</dd></div>
+            }
           </dl>
-
           <section aria-labelledby="story-title">
             <h2 id="story-title">In the organiser’s words</h2>
-            <div class="story"><p *ngFor="let p of paragraphs()" appReveal>{{ p }}</p></div>
+            <div class="story">@for (p of paragraphs(); track $index) {
+              <p appReveal>{{ p }}</p>
+            }</div>
           </section>
-
           <!-- Read from the organiser's own breakdown; left out when they did not give one -->
-          <app-cost-breakdown *ngIf="costs().length > 1" [lines]="costs()"></app-cost-breakdown>
-
+          @if (costs().length > 1) {
+            <app-cost-breakdown [lines]="costs()"></app-cost-breakdown>
+          }
           <app-verification-record [campaign]="c" [audit]="audit()"></app-verification-record>
-
           <section aria-labelledby="updates-title">
             <h2 id="updates-title">Updates from the organiser</h2>
-            <p class="muted" *ngIf="!updates().length">No updates yet.</p>
-            <article class="update" *ngFor="let u of updates()" appReveal>
-              <p class="when">{{ u.created_at | date: 'd MMMM y' }}</p>
-              <h3 *ngIf="u.title">{{ u.title }}</h3>
-              <p>{{ u.content }}</p>
-              <img *ngIf="ownPhoto(u.image_url) as src" [src]="src" alt="Photo supplied with this update" loading="lazy" />
-            </article>
+            @if (!updates().length) {
+              <p class="muted">No updates yet.</p>
+            }
+            @for (u of updates(); track u.id) {
+              <article class="update" appReveal>
+                <p class="when">{{ u.created_at | date: 'd MMMM y' }}</p>
+                @if (u.title) {
+                  <h3>{{ u.title }}</h3>
+                }
+                <p>{{ u.content }}</p>
+                @if (ownPhoto(u.image_url); as src) {
+                  <img [src]="src" alt="Photo supplied with this update" loading="lazy" />
+                }
+              </article>
+            }
           </section>
-
           <section aria-labelledby="donors-title">
             <h2 id="donors-title">Donations</h2>
-            <p class="muted" *ngIf="!donors().length">No donations yet.</p>
-            <div class="table-wrap" tabindex="0" role="region" aria-label="Table of donations" *ngIf="donors().length">
-              <table class="table">
-                <thead><tr><th scope="col">Donor</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr></thead>
-                <tbody>
-                  <tr *ngFor="let d of donors()">
-                    <td>
-                      {{ d.donor_name || 'Anonymous Supporter' }}
-                      <span class="message" *ngIf="d.message || d.support_message">{{ d.message || d.support_message }}</span>
-                    </td>
-                    <td class="date">{{ d.created_at | date: 'd MMM y' }}</td>
-                    <td class="num">{{ rupees(d.amount) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="field-hint" *ngIf="donors().length >= 20">Showing the 20 most recent.</p>
+            @if (!donors().length) {
+              <p class="muted">No donations yet.</p>
+            }
+            @if (donors().length) {
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Table of donations">
+                <table class="table">
+                  <thead><tr><th scope="col">Donor</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr></thead>
+                  <tbody>
+                    @for (d of donors(); track d) {
+                      <tr>
+                        <td>
+                          {{ d.donor_name || 'Anonymous Supporter' }}
+                          @if (d.message || d.support_message) {
+                            <span class="message">{{ d.message || d.support_message }}</span>
+                          }
+                        </td>
+                        <td class="date">{{ d.created_at | date: 'd MMM y' }}</td>
+                        <td class="num">{{ rupees(d.amount) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @if (donors().length >= 20) {
+              <p class="field-hint">Showing the 20 most recent.</p>
+            }
           </section>
         </div>
-
         <aside class="give" #donatePanel tabindex="-1" aria-label="Donate">
           <div class="give-card">
             <app-fundraiser-progress [campaign]="c"></app-fundraiser-progress>
-            <app-donation-form *ngIf="!donated() && !blockedReason()" [campaign]="c" [details]="details" (donated)="onDonated($event)"></app-donation-form>
-            <app-donation-receipt *ngIf="donated() as d" [receipt]="d.receipt" [amount]="d.amount" [recipient]="c.beneficiary_name || c.title" (again)="donateAgain()"></app-donation-receipt>
+            @if (!donated() && !blockedReason()) {
+              <app-donation-form [campaign]="c" [details]="details" (donated)="onDonated($event)"></app-donation-form>
+            }
+            @if (donated(); as d) {
+              <app-donation-receipt [receipt]="d.receipt" [amount]="d.amount" [recipient]="c.beneficiary_name || c.title" (again)="donateAgain()"></app-donation-receipt>
+            }
           </div>
-
-          <div class="share" *ngIf="!blockedReason()">
-            <button class="btn btn-outline btn-sm" type="button" (click)="shareWhatsApp(c)">Share on WhatsApp</button>
-            <button class="btn btn-outline btn-sm" type="button" (click)="copyLink()">{{ copied() ? 'Link copied' : 'Copy link' }}</button>
-            <span class="sr-only" role="status">{{ copied() ? 'Link copied' : '' }}</span>
-          </div>
+          @if (!blockedReason()) {
+            <div class="share">
+              <button class="btn btn-outline btn-sm" type="button" (click)="shareWhatsApp(c)">Share on WhatsApp</button>
+              <button class="btn btn-outline btn-sm" type="button" (click)="copyLink()">{{ copied() ? 'Link copied' : 'Copy link' }}</button>
+              <span class="sr-only" role="status">{{ copied() ? 'Link copied' : '' }}</span>
+            </div>
+          }
         </aside>
       </div>
-
       <!-- On phones the form sits below the story, so keep a way to reach it -->
-      <div class="give-bar" *ngIf="showDonateBar() && !blockedReason()">
-        <p><strong>{{ rupees(c.current_amount) }}</strong> of {{ rupees(c.goal_amount) }}</p>
-        <button class="btn btn-primary btn-sm" type="button" (click)="scrollToDonate()">Donate</button>
-      </div>
-    </ng-container>
+      @if (showDonateBar() && !blockedReason()) {
+        <div class="give-bar">
+          <p><strong>{{ rupees(c.current_amount) }}</strong> of {{ rupees(c.goal_amount) }}</p>
+          <button class="btn btn-primary btn-sm" type="button" (click)="scrollToDonate()">Donate</button>
+        </div>
+      }
+    }
   `,
   styles: [`
     .state { min-height: 70vh; padding-block: calc(var(--navbar-height) + 72px) 64px; }

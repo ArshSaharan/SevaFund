@@ -1,5 +1,5 @@
 import { Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
-import { DatePipe, NgIf } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -19,9 +19,16 @@ import { SupportingDocumentsStepComponent } from './supporting-documents-step.co
 @Component({
   selector: 'app-create-campaign',
   imports: [
-    BasicInformationStepComponent, DatePipe, FormProgressComponent, FormsModule, KeepFocusDirective, NgIf, PageHeadComponent,
-    ReviewStepComponent, StoryStepComponent, SupportingDocumentsStepComponent,
-  ],
+    BasicInformationStepComponent,
+    DatePipe,
+    FormProgressComponent,
+    FormsModule,
+    KeepFocusDirective,
+    PageHeadComponent,
+    ReviewStepComponent,
+    StoryStepComponent,
+    SupportingDocumentsStepComponent
+],
   providers: [CreateFormService],
   template: `
     <app-page-head heading="Start a fundraiser" [weave]="8" [narrow]="true">
@@ -32,31 +39,51 @@ import { SupportingDocumentsStepComponent } from './supporting-documents-step.co
     </app-page-head>
 
     <div class="container narrow body">
-      <p class="notice warn" *ngIf="!auth.isAuthenticated()">
-        <strong>Sign in first.</strong> You need an account to upload documents and send the form. Use “Sign in” at the top of the page.
-      </p>
+      @if (!auth.isAuthenticated()) {
+        <p class="notice warn">
+          <strong>Sign in first.</strong> You need an account to upload documents and send the form. Use “Sign in” at the top of the page.
+        </p>
+      }
 
-      <div class="notice" role="status" *ngIf="state.restored() as saved">
-        <strong>Some of your answers from {{ saved.savedAt | date: 'd MMMM' }} are back:</strong> {{ saved.answers }}.
-        Nothing you write, such as the title, the names or the story, is kept on this device, and neither are your documents, so please add those again.
-        <button type="button" class="text-link" (click)="state.startAgain()">Start again</button>
-      </div>
+      @if (state.restored(); as saved) {
+        <div class="notice" role="status">
+          <strong>Some of your answers from {{ saved.savedAt | date: 'd MMMM' }} are back:</strong> {{ saved.answers }}.
+          Nothing you write, such as the title, the names or the story, is kept on this device, and neither are your documents, so please add those again.
+          <button type="button" class="text-link" (click)="state.startAgain()">Start again</button>
+        </div>
+      }
 
       <app-form-progress #progress [steps]="steps" [current]="currentStep"></app-form-progress>
 
       <form (ngSubmit)="submit()" [class.back]="goingBack" (input)="state.changed()" (change)="state.changed()">
-        <app-basic-information-step *ngIf="currentStep === 0"></app-basic-information-step>
-        <app-story-step *ngIf="currentStep === 1"></app-story-step>
-        <app-supporting-documents-step *ngIf="currentStep === 2"></app-supporting-documents-step>
-        <app-review-step *ngIf="currentStep === 3"></app-review-step>
+        @if (currentStep === 0) {
+          <app-basic-information-step></app-basic-information-step>
+        }
+        @if (currentStep === 1) {
+          <app-story-step></app-story-step>
+        }
+        @if (currentStep === 2) {
+          <app-supporting-documents-step></app-supporting-documents-step>
+        }
+        @if (currentStep === 3) {
+          <app-review-step></app-review-step>
+        }
 
         <div class="nav">
-          <button type="button" class="btn btn-outline" *ngIf="currentStep > 0" (click)="prevStep()">Back</button>
-          <button type="button" class="btn btn-primary" *ngIf="currentStep < 3" (click)="nextStep()">Continue</button>
-          <button type="submit" class="btn btn-primary" appKeepFocus *ngIf="currentStep === 3" [disabled]="state.submitting() || state.hasBlanks()">{{ state.submitting() ? 'Sending…' : 'Send to a moderator' }}</button>
+          @if (currentStep > 0) {
+            <button type="button" class="btn btn-outline" (click)="prevStep()">Back</button>
+          }
+          @if (currentStep < 3) {
+            <button type="button" class="btn btn-primary" (click)="nextStep()">Continue</button>
+          }
+          @if (currentStep === 3) {
+            <button type="submit" class="btn btn-primary" appKeepFocus [disabled]="state.submitting() || state.hasBlanks()">{{ state.submitting() ? 'Sending…' : 'Send to a moderator' }}</button>
+          }
         </div>
 
-        <p class="notice error" role="alert" *ngIf="state.submitError()">{{ state.submitError() }}</p>
+        @if (state.submitError()) {
+          <p class="notice error" role="alert">{{ state.submitError() }}</p>
+        }
       </form>
     </div>
   `,

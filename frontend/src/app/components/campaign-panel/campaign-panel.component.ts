@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Campaign } from '../../models/campaign.model';
 import { CountUpDirective, FillDirective } from '../../animation';
@@ -9,14 +8,16 @@ import { beneficiaryOf, categoryLabel, documentLabel, ownPhoto, percentRaised, p
 /** A fundraiser at full size, for the home page: the person and the money first, then the facts to check. */
 @Component({
   selector: 'app-campaign-panel',
-  imports: [IconComponent, NgIf, RouterLink, CountUpDirective, FillDirective],
+  imports: [IconComponent, RouterLink, CountUpDirective, FillDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="panel">
       <div class="main">
-        <p class="where">{{ category }}<ng-container *ngIf="place"> in {{ place }}</ng-container></p>
+        <p class="where">{{ category }}@if (place) { in {{ place }}}</p>
         <h3><a [routerLink]="['/campaigns', campaign.id]">{{ campaign.title }}</a></h3>
-        <p class="summary" *ngIf="summary">{{ summary }}</p>
+        @if (summary) {
+          <p class="summary">{{ summary }}</p>
+        }
 
         <div class="money">
           <p class="raised"><strong [appCount]="campaign.current_amount"></strong> raised</p>
@@ -28,13 +29,23 @@ import { beneficiaryOf, categoryLabel, documentLabel, ownPhoto, percentRaised, p
       </div>
 
       <div class="side">
-        <img *ngIf="photo as src" [src]="src" alt="" loading="lazy" />
+        @if (photo; as src) {
+          <img [src]="src" alt="" loading="lazy" />
+        }
         <dl>
-          <div *ngIf="beneficiary"><dt>For</dt><dd>{{ beneficiary }}</dd></div>
-          <div *ngIf="campaign.hospital_name"><dt>Hospital</dt><dd>{{ campaign.hospital_name }}</dd></div>
+          @if (beneficiary) {
+            <div><dt>For</dt><dd>{{ beneficiary }}</dd></div>
+          }
+          @if (campaign.hospital_name) {
+            <div><dt>Hospital</dt><dd>{{ campaign.hospital_name }}</dd></div>
+          }
           <div><dt>Documents</dt><dd>{{ documents }}</dd></div>
-          <div *ngIf="campaign.direct_hospital_transfer"><dt>Payout</dt><dd>To the hospital’s bank account, as requested by the organiser</dd></div>
-          <div *ngIf="campaign.status === 'ACTIVE'"><dt>Status</dt><dd class="status-ok">Approved by a moderator</dd></div>
+          @if (campaign.direct_hospital_transfer) {
+            <div><dt>Payout</dt><dd>To the hospital’s bank account, as requested by the organiser</dd></div>
+          }
+          @if (campaign.status === 'ACTIVE') {
+            <div><dt>Status</dt><dd class="status-ok">Approved by a moderator</dd></div>
+          }
         </dl>
         <span class="go" aria-hidden="true">Read the story
           <app-icon name="arrow" class="arrow"></app-icon>

@@ -1,5 +1,4 @@
 import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, ViewChild, inject, signal } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
@@ -13,7 +12,7 @@ import { SignInDialogComponent } from './sign-in-dialog.component';
 /** The bar at the top of every page. It steps aside on the way down and comes back on the way up. */
 @Component({
   selector: 'app-header',
-  imports: [IconComponent, LogoComponent, MobileNavigationComponent, NavigationLinksComponent, NgIf, RouterLink, SignInDialogComponent],
+  imports: [IconComponent, LogoComponent, MobileNavigationComponent, NavigationLinksComponent, RouterLink, SignInDialogComponent],
   template: `
     <header class="site-header" #header [class.away]="away() && !menuOpen()" (focusin)="away.set(false)">
       <div class="inner">
@@ -28,15 +27,21 @@ import { SignInDialogComponent } from './sign-in-dialog.component';
             (click)="theme.toggle()"
             [attr.aria-label]="theme.theme() === 'dark' ? 'Use light theme' : 'Use dark theme'"
             [attr.title]="theme.theme() === 'dark' ? 'Light theme' : 'Dark theme'"
-          >
+            >
             <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="20"></app-icon>
           </button>
 
-          <span class="user" *ngIf="authService.currentUser() as user">
-            <span class="user-name" *ngIf="!authService.isAdmin()">{{ user.full_name }}</span>
-            <button class="text-link" type="button" (click)="authService.logout()">Sign out</button>
-          </span>
-          <button class="btn btn-ghost btn-sm sign-in" type="button" *ngIf="!authService.currentUser()" (click)="signInDialog.open()">Sign in</button>
+          @if (authService.currentUser(); as user) {
+            <span class="user">
+              @if (!authService.isAdmin()) {
+                <span class="user-name">{{ user.full_name }}</span>
+              }
+              <button class="text-link" type="button" (click)="authService.logout()">Sign out</button>
+            </span>
+          }
+          @if (!authService.currentUser()) {
+            <button class="btn btn-ghost btn-sm sign-in" type="button" (click)="signInDialog.open()">Sign in</button>
+          }
 
           <a routerLink="/create" class="btn btn-primary btn-sm start">Start a fundraiser</a>
 
@@ -46,7 +51,9 @@ import { SignInDialogComponent } from './sign-in-dialog.component';
         </div>
       </div>
 
-      <app-mobile-navigation *ngIf="menuOpen()" (closed)="closeMenu()" (signIn)="menuToggle.focus(); signInDialog.open()"></app-mobile-navigation>
+      @if (menuOpen()) {
+        <app-mobile-navigation (closed)="closeMenu()" (signIn)="menuToggle.focus(); signInDialog.open()"></app-mobile-navigation>
+      }
     </header>
 
     <app-sign-in-dialog #signInDialog></app-sign-in-dialog>

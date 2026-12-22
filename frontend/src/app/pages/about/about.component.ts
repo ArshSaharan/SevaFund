@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { RevealDirective, ScrubTextDirective } from '../../animation';
@@ -7,7 +6,7 @@ import { HAS_CONTACT, SITE } from '../../shared/site-info';
 
 @Component({
   selector: 'app-about',
-  imports: [NgIf, PageHeadComponent, RevealDirective, ScrubTextDirective, RouterLink],
+  imports: [PageHeadComponent, RevealDirective, ScrubTextDirective, RouterLink],
   template: `
     <app-page-head heading="About SevaFund" [weave]="5">
       <p class="lede">A fundraising site for hospital bills and community causes in India.</p>
@@ -43,17 +42,31 @@ import { HAS_CONTACT, SITE } from '../../shared/site-info';
           </p>
         </div>
 
-        <aside class="record" *ngIf="hasDetails" aria-labelledby="who-title">
-          <h2 id="who-title" class="record-title">Who runs it</h2>
-          <dl>
-            <div class="record-row" *ngIf="site.legalName"><dt>Name</dt><dd>{{ site.legalName }}</dd></div>
-            <div class="record-row" *ngIf="site.registration"><dt>Registration</dt><dd>{{ site.registration }}</dd></div>
-            <div class="record-row" *ngIf="site.address"><dt>Address</dt><dd>{{ site.address }}</dd></div>
-            <div class="record-row" *ngIf="site.email"><dt>Email</dt><dd><a class="text-link" [href]="'mailto:' + site.email">{{ site.email }}</a></dd></div>
-            <div class="record-row" *ngIf="site.phone"><dt>Phone</dt><dd><a class="text-link" [href]="'tel:' + site.phone">{{ site.phone }}</a></dd></div>
-            <div class="record-row" *ngIf="site.grievanceOfficer"><dt>Grievances</dt><dd>{{ site.grievanceOfficer }}</dd></div>
-          </dl>
-        </aside>
+        @if (hasDetails) {
+          <aside class="record" aria-labelledby="who-title">
+            <h2 id="who-title" class="record-title">Who runs it</h2>
+            <dl>
+              @if (site.legalName) {
+                <div class="record-row"><dt>Name</dt><dd>{{ site.legalName }}</dd></div>
+              }
+              @if (site.registration) {
+                <div class="record-row"><dt>Registration</dt><dd>{{ site.registration }}</dd></div>
+              }
+              @if (site.address) {
+                <div class="record-row"><dt>Address</dt><dd>{{ site.address }}</dd></div>
+              }
+              @if (site.email) {
+                <div class="record-row"><dt>Email</dt><dd><a class="text-link" [href]="'mailto:' + site.email">{{ site.email }}</a></dd></div>
+              }
+              @if (site.phone) {
+                <div class="record-row"><dt>Phone</dt><dd><a class="text-link" [href]="'tel:' + site.phone">{{ site.phone }}</a></dd></div>
+              }
+              @if (site.grievanceOfficer) {
+                <div class="record-row"><dt>Grievances</dt><dd>{{ site.grievanceOfficer }}</dd></div>
+              }
+            </dl>
+          </aside>
+        }
       </div>
     </section>
   `,

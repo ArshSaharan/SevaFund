@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FillDirective, RevealDirective } from '../../animation';
 import { Campaign, CampaignAudit } from '../../models/campaign.model';
@@ -8,7 +8,7 @@ import { documentLabel, moderatorDecision, scoreOf } from '../../shared/campaign
 /** What was checked: the moderator's decision, the software's scores and the kinds of document supplied. */
 @Component({
   selector: 'app-verification-record',
-  imports: [DatePipe, DecimalPipe, FillDirective, NgFor, NgIf, RevealDirective, RouterLink],
+  imports: [DatePipe, DecimalPipe, FillDirective, RevealDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="check-title">
@@ -18,19 +18,29 @@ import { documentLabel, moderatorDecision, scoreOf } from '../../shared/campaign
           <dt>Moderator</dt>
           <dd [class]="decision.tone">{{ decision.text }}</dd>
         </div>
-        <div class="record-row" *ngIf="scoreOf(campaign) as score">
-          <dt>Check score</dt>
-          <dd>{{ score }} out of 100<ng-container *ngIf="campaign.ai_verified_at">, on {{ campaign.ai_verified_at | date: 'd MMMM y' }}</ng-container></dd>
-        </div>
-        <div class="record-row" *ngFor="let check of checks">
-          <dt>{{ check.label }}</dt>
-          <dd class="score"><span>{{ check.score | number: '1.0-0' }} out of 100</span><i class="dial" aria-hidden="true"><b [appFill]="check.score"></b></i></dd>
-        </div>
+        @if (scoreOf(campaign); as score) {
+          <div class="record-row">
+            <dt>Check score</dt>
+            <dd>{{ score }} out of 100@if (campaign.ai_verified_at) {, on {{ campaign.ai_verified_at | date: 'd MMMM y' }}}</dd>
+          </div>
+        }
+        @for (check of checks; track check) {
+          <div class="record-row">
+            <dt>{{ check.label }}</dt>
+            <dd class="score"><span>{{ check.score | number: '1.0-0' }} out of 100</span><i class="dial" aria-hidden="true"><b [appFill]="check.score"></b></i></dd>
+          </div>
+        }
         <div class="record-row">
           <dt>Supplied</dt>
           <dd>
-            <ng-container *ngIf="!campaign.proof_documents?.length">No documents supplied</ng-container>
-            <ul *ngIf="campaign.proof_documents?.length"><li *ngFor="let d of campaign.proof_documents">{{ documentLabel(d.doc_type) }}</li></ul>
+            @if (!campaign.proof_documents?.length) {
+              No documents supplied
+            }
+            @if (campaign.proof_documents?.length) {
+              <ul>@for (d of campaign.proof_documents; track d) {
+                <li>{{ documentLabel(d.doc_type) }}</li>
+              }</ul>
+            }
           </dd>
         </div>
       </dl>

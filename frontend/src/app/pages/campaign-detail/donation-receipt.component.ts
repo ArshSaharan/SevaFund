@@ -1,12 +1,11 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { DonationReceipt } from '../../models/campaign.model';
 import { gatewayFee, rupees } from '../../shared/campaign-format';
 
 /** Shown in place of the form once the server has recorded a donation. */
 @Component({
   selector: 'app-donation-receipt',
-  imports: [NgIf],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="receipt" role="status" #slip tabindex="-1">
@@ -14,7 +13,9 @@ import { gatewayFee, rupees } from '../../shared/campaign-format';
       <p>Razorpay confirmed {{ rupees(amount) }} for {{ recipient }}.</p>
       <dl class="fees">
         <div><dt>Reference</dt><dd>{{ receipt.transaction_ref || receipt.transaction_id }}</dd></div>
-        <div *ngIf="receipt.tax_exemption_80g_number as number"><dt>80G receipt no.</dt><dd>{{ number }}</dd></div>
+        @if (receipt.tax_exemption_80g_number; as number) {
+          <div><dt>80G receipt no.</dt><dd>{{ number }}</dd></div>
+        }
         <div><dt>SevaFund’s fee</dt><dd>₹0</dd></div>
         <div><dt>Razorpay’s fee</dt><dd>−{{ rupees(gatewayFee(amount)) }}</dd></div>
         <div class="net"><dt>Goes to the fundraiser</dt><dd>{{ rupees(amount - gatewayFee(amount)) }}</dd></div>

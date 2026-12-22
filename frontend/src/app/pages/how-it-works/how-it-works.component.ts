@@ -1,12 +1,11 @@
 import { Component } from '@angular/core';
-import { NgFor } from '@angular/common';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { CountUpDirective, RevealDirective, SplitTextDirective, StepTrackDirective } from '../../animation';
 import { gatewayFee, rupees } from '../../shared/campaign-format';
 
 @Component({
   selector: 'app-how-it-works',
-  imports: [NgFor, PageHeadComponent, CountUpDirective, RevealDirective, SplitTextDirective, StepTrackDirective],
+  imports: [PageHeadComponent, CountUpDirective, RevealDirective, SplitTextDirective, StepTrackDirective],
   templateUrl: './how-it-works.component.html',
   styleUrl: './how-it-works.component.css',
 })

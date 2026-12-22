@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CountUpDirective, FillDirective } from '../../animation';
 import { Campaign } from '../../models/campaign.model';
@@ -11,20 +10,28 @@ import { beneficiaryOf, categoryLabel, ownPhoto, percentRaised, placeOf, rupees,
  */
 @Component({
   selector: 'app-campaign-row',
-  imports: [NgIf, RouterLink, CountUpDirective, FillDirective],
+  imports: [RouterLink, CountUpDirective, FillDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="row" [class.has-photo]="photo">
-      <img *ngIf="photo as src" class="photo" [src]="src" alt="" loading="lazy" width="200" height="150" />
+      @if (photo; as src) {
+        <img class="photo" [src]="src" alt="" loading="lazy" width="200" height="150" />
+      }
 
       <div class="main">
-        <p class="where">{{ category }}<ng-container *ngIf="where"> · {{ where }}</ng-container></p>
+        <p class="where">{{ category }}@if (where) { · {{ where }}}</p>
         <h3><a [routerLink]="['/campaigns', campaign.id]">{{ campaign.title }}</a></h3>
-        <p class="summary" *ngIf="summary">{{ summary }}</p>
+        @if (summary) {
+          <p class="summary">{{ summary }}</p>
+        }
         <p class="facts">
-          <span *ngIf="beneficiary">For {{ beneficiary }}</span>
+          @if (beneficiary) {
+            <span>For {{ beneficiary }}</span>
+          }
           <span>{{ docs }}</span>
-          <span class="status-ok" *ngIf="campaign.status === 'ACTIVE'">Approved by a moderator</span>
+          @if (campaign.status === 'ACTIVE') {
+            <span class="status-ok">Approved by a moderator</span>
+          }
         </p>
       </div>
 

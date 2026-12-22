@@ -1,12 +1,11 @@
 import { Component, inject } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CreateFormService } from './create-form.service';
 
 /** Who the money is for. Sits inside part 1. */
 @Component({
   selector: 'app-beneficiary-details-step',
-  imports: [FormsModule, NgIf],
+  imports: [FormsModule],
   template: `
     <div class="pair">
       <div class="field">
@@ -24,10 +23,12 @@ import { CreateFormService } from './create-form.service';
       </div>
     </div>
 
-    <div class="field" *ngIf="state.form.beneficiary_type === 'FAMILY'">
-      <label class="form-label" for="rel">They are my…</label>
-      <input id="rel" class="input half" type="text" [(ngModel)]="state.form.relationship" name="relationship" placeholder="son, mother, brother" />
-    </div>
+    @if (state.form.beneficiary_type === 'FAMILY') {
+      <div class="field">
+        <label class="form-label" for="rel">They are my…</label>
+        <input id="rel" class="input half" type="text" [(ngModel)]="state.form.relationship" name="relationship" placeholder="son, mother, brother" />
+      </div>
+    }
   `,
   styleUrl: './form-part.css',
 })

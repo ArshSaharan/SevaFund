@@ -42,21 +42,31 @@
   <div class="container">
     <div class="head-row">
       <h2 class="title" id="open-title" appSplit>Open fundraisers</h2>
-      <a routerLink="/campaigns" class="text-link" *ngIf="state() === 'ready'">
-        {{ total() === 1 ? 'See the full list' : 'See all ' + total() }}
-      </a>
+      @if (state() === 'ready') {
+        <a routerLink="/campaigns" class="text-link">
+          {{ total() === 1 ? 'See the full list' : 'See all ' + total() }}
+        </a>
+      }
     </div>
 
-    <p *ngIf="state() === 'loading'" class="muted">Loading fundraisers…</p>
-    <p *ngIf="state() === 'empty'" class="notice">
-      There are no open fundraisers right now. <a routerLink="/create" class="text-link">Start one</a>.
-    </p>
-    <p *ngIf="state() === 'error'" class="notice error" role="alert">
-      The fundraisers could not be loaded. Check your connection and reload the page.
-    </p>
+    @if (state() === 'loading') {
+      <p class="muted">Loading fundraisers…</p>
+    }
+    @if (state() === 'empty') {
+      <p class="notice">
+        There are no open fundraisers right now. <a routerLink="/create" class="text-link">Start one</a>.
+      </p>
+    }
+    @if (state() === 'error') {
+      <p class="notice error" role="alert">
+        The fundraisers could not be loaded. Check your connection and reload the page.
+      </p>
+    }
 
     <div class="stack">
-      <app-campaign-panel *ngFor="let c of featured(); let i = index" [campaign]="c" [style.--i]="i"></app-campaign-panel>
+      @for (c of featured(); track c.id; let i = $index) {
+        <app-campaign-panel [campaign]="c" [style.--i]="i"></app-campaign-panel>
+      }
     </div>
   </div>
 </section>
@@ -86,26 +96,30 @@
   </div>
 </section>
 
-<section class="section" aria-labelledby="gifts-title" *ngIf="gifts().length">
-  <div class="container">
-    <div class="head-row"><h2 class="title" id="gifts-title" appSplit>Latest donations</h2></div>
-    <div class="table-wrap">
-      <table class="table gifts">
-        <thead>
-          <tr><th scope="col">Donor</th><th scope="col">Fundraiser</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr>
-        </thead>
-        <tbody appReveal [revealEach]="0.06">
-          <tr *ngFor="let g of gifts()">
-            <td>{{ g.name }}</td>
-            <td class="to"><a [routerLink]="['/campaigns', g.campaignId]" class="text-link">{{ g.campaign }}</a></td>
-            <td class="date">{{ g.at | date: 'd MMM y' }}</td>
-            <td class="num">{{ rupees(g.amount) }}</td>
-          </tr>
-        </tbody>
-      </table>
+@if (gifts().length) {
+  <section class="section" aria-labelledby="gifts-title">
+    <div class="container">
+      <div class="head-row"><h2 class="title" id="gifts-title" appSplit>Latest donations</h2></div>
+      <div class="table-wrap">
+        <table class="table gifts">
+          <thead>
+            <tr><th scope="col">Donor</th><th scope="col">Fundraiser</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr>
+          </thead>
+          <tbody appReveal [revealEach]="0.06">
+            @for (g of gifts(); track g) {
+              <tr>
+                <td>{{ g.name }}</td>
+                <td class="to"><a [routerLink]="['/campaigns', g.campaignId]" class="text-link">{{ g.campaign }}</a></td>
+                <td class="date">{{ g.at | date: 'd MMM y' }}</td>
+                <td class="num">{{ rupees(g.amount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+}
 
 <section class="section" aria-labelledby="ask-title">
   <div class="container ask-grid">

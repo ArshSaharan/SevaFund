@@ -1,5 +1,4 @@
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LogoComponent } from '../logo/logo.component';
 import { gsap, reducedMotion } from '../../animation';
@@ -7,7 +6,7 @@ import { HAS_CONTACT, SITE } from '../../shared/site-info';
 
 @Component({
   selector: 'app-footer',
-  imports: [NgFor, NgIf, RouterLink, LogoComponent],
+  imports: [RouterLink, LogoComponent],
   template: `
     <footer class="foot night">
       <div class="container">
@@ -46,21 +45,31 @@ import { HAS_CONTACT, SITE } from '../../shared/site-info';
             </ul>
           </nav>
 
-          <address *ngIf="hasContact">
-            <h2>Contact</h2>
-            <p *ngIf="site.email"><a [href]="'mailto:' + site.email">{{ site.email }}</a></p>
-            <p *ngIf="site.phone"><a [href]="'tel:' + site.phone">{{ site.phone }}</a></p>
-            <p *ngIf="site.address">{{ site.address }}</p>
-            <p *ngIf="site.grievanceOfficer">Grievance officer: {{ site.grievanceOfficer }}</p>
-          </address>
+          @if (hasContact) {
+            <address>
+              <h2>Contact</h2>
+              @if (site.email) {
+                <p><a [href]="'mailto:' + site.email">{{ site.email }}</a></p>
+              }
+              @if (site.phone) {
+                <p><a [href]="'tel:' + site.phone">{{ site.phone }}</a></p>
+              }
+              @if (site.address) {
+                <p>{{ site.address }}</p>
+              }
+              @if (site.grievanceOfficer) {
+                <p>Grievance officer: {{ site.grievanceOfficer }}</p>
+              }
+            </address>
+          }
         </div>
 
         <p class="base">
-          © {{ year }} {{ site.legalName || 'SevaFund' }}<ng-container *ngIf="site.registration"> · {{ site.registration }}</ng-container>
+          © {{ year }} {{ site.legalName || 'SevaFund' }}@if (site.registration) { · {{ site.registration }}}
         </p>
       </div>
       <!-- The name, set as large as the page: its letters rise as the page runs out -->
-      <p class="wordmark" #wordmark aria-hidden="true"><span *ngFor="let l of letters">{{ l }}</span></p>
+      <p class="wordmark" #wordmark aria-hidden="true">@for (l of letters; track $index) {<span>{{ l }}</span>}</p>
     </footer>
   `,
   styles: [`

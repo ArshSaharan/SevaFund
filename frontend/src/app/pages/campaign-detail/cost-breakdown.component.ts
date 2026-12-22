@@ -1,24 +1,27 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { NgFor } from '@angular/common';
 import { CountUpDirective, FillDirective } from '../../animation';
 import { CostLine, rupees } from '../../shared/campaign-format';
 
 /** The organiser's own costs, as a bar split by share and as a table with the total. */
 @Component({
   selector: 'app-cost-breakdown',
-  imports: [CountUpDirective, FillDirective, NgFor],
+  imports: [CountUpDirective, FillDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="cost-title">
       <h2 id="cost-title">What the money is for</h2>
       <!-- The same figures as widths: each item's share of the total -->
       <div class="split-bar" aria-hidden="true">
-        <span *ngFor="let line of lines; let i = index" [style.flex-grow]="line.amount" [style.--i]="i"><i [appFill]="100" [fillDelay]="i * 0.25"></i></span>
+        @for (line of lines; track $index; let i = $index) {
+          <span [style.flex-grow]="line.amount" [style.--i]="i"><i [appFill]="100" [fillDelay]="i * 0.25"></i></span>
+        }
       </div>
       <table class="table">
         <thead><tr><th scope="col">Item</th><th scope="col" class="num">Amount</th></tr></thead>
         <tbody>
-          <tr *ngFor="let line of lines; let i = index"><td><i class="key" [style.--i]="i"></i>{{ line.label }}</td><td class="num" [appCount]="line.amount"></td></tr>
+          @for (line of lines; track $index; let i = $index) {
+            <tr><td><i class="key" [style.--i]="i"></i>{{ line.label }}</td><td class="num" [appCount]="line.amount"></td></tr>
+          }
           <tr class="sum"><td>Total</td><td class="num">{{ rupees(total) }}</td></tr>
         </tbody>
       </table>

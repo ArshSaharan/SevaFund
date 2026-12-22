@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { CreateFormService } from './create-form.service';
@@ -7,12 +6,12 @@ import { CreateFormService } from './create-form.service';
 /** Part 2: the hospital, the story, and help with writing it. */
 @Component({
   selector: 'app-story-step',
-  imports: [FormsModule, KeepFocusDirective, NgIf],
+  imports: [FormsModule, KeepFocusDirective],
   template: `
     <section aria-labelledby="s2">
       <h2 id="s2">What happened, and what the money will pay for</h2>
 
-      <ng-container *ngIf="state.form.category === 'MEDICAL' || state.form.category === 'EMERGENCY'">
+      @if (state.form.category === 'MEDICAL' || state.form.category === 'EMERGENCY') {
         <div class="pair">
           <div class="field">
             <label class="form-label" for="hosp">Hospital</label>
@@ -28,7 +27,7 @@ import { CreateFormService } from './create-form.service';
           <input type="checkbox" [(ngModel)]="state.form.direct_hospital_transfer" name="direct_hospital" />
           Pay the money to the hospital’s bank account, not mine
         </label>
-      </ng-container>
+      }
 
       <label class="check-line">
         <input type="checkbox" [(ngModel)]="state.form.is_80g_tax_exempt" name="is_80g" />
@@ -44,9 +43,11 @@ import { CreateFormService } from './create-form.service';
         </span>
       </div>
 
-      <p class="notice warn" role="status" *ngIf="state.hasBlanks()">
-        <strong>There are blanks to fill in.</strong> Replace everything in [square brackets], or delete the sentence if you don’t have the answer.
-      </p>
+      @if (state.hasBlanks()) {
+        <p class="notice warn" role="status">
+          <strong>There are blanks to fill in.</strong> Replace everything in [square brackets], or delete the sentence if you don’t have the answer.
+        </p>
+      }
 
       <details class="helper">
         <summary>Help me write a first draft</summary>
@@ -64,7 +65,9 @@ import { CreateFormService } from './create-form.service';
           <input id="ai3" class="input" type="text" [(ngModel)]="state.aiHints.patient" name="ai_patient" placeholder="Age, where they live, family" />
         </div>
         <button type="button" class="btn btn-outline" appKeepFocus (click)="state.writeStory()" [disabled]="state.enhancing()">{{ state.enhancing() ? 'Writing the draft…' : 'Write a draft' }}</button>
-        <p class="notice error" role="alert" *ngIf="state.enhanceError()">{{ state.enhanceError() }}</p>
+        @if (state.enhanceError()) {
+          <p class="notice error" role="alert">{{ state.enhanceError() }}</p>
+        }
       </details>
     </section>
   `,

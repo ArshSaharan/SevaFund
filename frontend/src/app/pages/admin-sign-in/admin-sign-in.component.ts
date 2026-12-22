@@ -1,6 +1,5 @@
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgIf } from '@angular/common';
 import { Router } from '@angular/router';
 import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { apiErrorMessage } from '../../errors/api-error';
@@ -11,7 +10,7 @@ const NOT_A_MODERATOR = 'That email and password don’t match a moderator accou
 /** What /admin shows to anyone who isn't signed in as a moderator (see app.routes.ts and admin.guard.ts). */
 @Component({
   selector: 'app-admin-sign-in',
-  imports: [FormsModule, KeepFocusDirective, NgIf],
+  imports: [FormsModule, KeepFocusDirective],
   template: `
     <div class="admin-page container">
       <div class="admin-header-strip">
@@ -35,7 +34,7 @@ const NOT_A_MODERATOR = 'That email and password don’t match a moderator accou
               autocomplete="username"
               required
               placeholder="you@organisation.in"
-            />
+              />
           </div>
           <div class="form-group mt-3">
             <label class="form-label" for="mod-password">Password</label>
@@ -48,12 +47,14 @@ const NOT_A_MODERATOR = 'That email and password don’t match a moderator accou
               autocomplete="current-password"
               required
               placeholder="••••••••"
-            />
+              />
           </div>
           <button type="submit" class="btn btn-primary btn-full mt-4" appKeepFocus [disabled]="loading()">
             {{ loading() ? 'Signing in…' : 'Sign in' }}
           </button>
-          <div class="notice error mt-3" role="alert" *ngIf="error()">{{ error() }}</div>
+          @if (error()) {
+            <div class="notice error mt-3" role="alert">{{ error() }}</div>
+          }
         </form>
       </div>
     </div>

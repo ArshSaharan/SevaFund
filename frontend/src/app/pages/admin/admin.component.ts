@@ -1,5 +1,4 @@
 import { Component, OnInit, ViewChild, effect, inject, untracked } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { rupees } from '../../shared/campaign-format';
@@ -15,7 +14,7 @@ import { ModerationQueueService } from './moderation-queue.service';
  */
 @Component({
   selector: 'app-admin',
-  imports: [ActivityLogComponent, AdminQueueComponent, DonationsTableComponent, NgFor, NgIf],
+  imports: [ActivityLogComponent, AdminQueueComponent, DonationsTableComponent],
   providers: [DonationsLedgerService, ModerationQueueService],
   template: `
     <div class="admin-page container">
@@ -29,45 +28,52 @@ import { ModerationQueueService } from './moderation-queue.service';
       </div>
 
       <!-- Admin Portal Workspace -->
-      <div *ngIf="authService.isAdmin()" class="portal-workspace">
-        <!-- Moderation Stats Bar -->
-        <div class="stats-overview-grid">
-          <div class="metric-card card">
-            <span class="m-val warning">{{ queue.withStatus('PENDING_VERIFICATION').length }}</span>
-            <span class="m-lbl">Waiting for a decision</span>
+      @if (authService.isAdmin()) {
+        <div class="portal-workspace">
+          <!-- Moderation Stats Bar -->
+          <div class="stats-overview-grid">
+            <div class="metric-card card">
+              <span class="m-val warning">{{ queue.withStatus('PENDING_VERIFICATION').length }}</span>
+              <span class="m-lbl">Waiting for a decision</span>
+            </div>
+            <div class="metric-card card">
+              <span class="m-val danger">{{ queue.withStatus('FLAGGED').length }}</span>
+              <span class="m-lbl">Flagged by the checks</span>
+            </div>
+            <div class="metric-card card">
+              <span class="m-val">{{ queue.campaigns().length }}</span>
+              <span class="m-lbl">In the queue</span>
+            </div>
+            <button type="button" class="metric-card card" (click)="setTab('donations')">
+              <span class="m-val">{{ rupees(ledger.summary()?.total_amount_raised || 0) }}</span>
+              <span class="m-lbl">{{ ledger.summary()?.total_donations_count || 0 }} donations</span>
+            </button>
           </div>
-          <div class="metric-card card">
-            <span class="m-val danger">{{ queue.withStatus('FLAGGED').length }}</span>
-            <span class="m-lbl">Flagged by the checks</span>
+          <!-- Filter Tabs -->
+          <div class="tabs-toolbar" role="group" aria-label="What to show">
+            @for (tab of tabs; track tab) {
+              <button
+                class="filter-pill"
+                type="button"
+                [class.active]="activeTab === tab.value"
+                [attr.aria-pressed]="activeTab === tab.value"
+                (click)="setTab(tab.value)"
+                >
+                {{ tab.label }}
+              </button>
+            }
           </div>
-          <div class="metric-card card">
-            <span class="m-val">{{ queue.campaigns().length }}</span>
-            <span class="m-lbl">In the queue</span>
-          </div>
-          <button type="button" class="metric-card card" (click)="setTab('donations')">
-            <span class="m-val">{{ rupees(ledger.summary()?.total_amount_raised || 0) }}</span>
-            <span class="m-lbl">{{ ledger.summary()?.total_donations_count || 0 }} donations</span>
-          </button>
+          @if (activeTab === 'audit_logs') {
+            <app-activity-log></app-activity-log>
+          }
+          @if (activeTab === 'donations') {
+            <app-donations-table [campaigns]="queue.campaigns()"></app-donations-table>
+          }
+          @if (activeTab !== 'audit_logs' && activeTab !== 'donations') {
+            <app-admin-queue [status]="activeTab"></app-admin-queue>
+          }
         </div>
-
-        <!-- Filter Tabs -->
-        <div class="tabs-toolbar" role="group" aria-label="What to show">
-          <button
-            class="filter-pill"
-            *ngFor="let tab of tabs"
-            type="button"
-            [class.active]="activeTab === tab.value"
-            [attr.aria-pressed]="activeTab === tab.value"
-            (click)="setTab(tab.value)"
-          >
-            {{ tab.label }}
-          </button>
-        </div>
-
-        <app-activity-log *ngIf="activeTab === 'audit_logs'"></app-activity-log>
-        <app-donations-table *ngIf="activeTab === 'donations'" [campaigns]="queue.campaigns()"></app-donations-table>
-        <app-admin-queue *ngIf="activeTab !== 'audit_logs' && activeTab !== 'donations'" [status]="activeTab"></app-admin-queue>
-      </div>
+      }
     </div>
   `,
   styles: [`

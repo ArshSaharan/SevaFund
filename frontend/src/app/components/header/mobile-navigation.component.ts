@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Output, inject } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { MAIN_LINKS } from './navigation-links.component';
@@ -7,15 +6,23 @@ import { MAIN_LINKS } from './navigation-links.component';
 /** Small screens: the same links in a panel under the header, with signing in and out. The header opens and closes it. */
 @Component({
   selector: 'app-mobile-navigation',
-  imports: [NgFor, NgIf, RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav id="mobile-menu" class="mobile-menu" aria-label="Main">
-      <a *ngFor="let l of links" [routerLink]="l.path" routerLinkActive="active" (click)="closed.emit()">{{ l.label }}</a>
-      <a *ngIf="auth.isAdmin()" routerLink="/admin" (click)="closed.emit()">Moderation</a>
+      @for (l of links; track l) {
+        <a [routerLink]="l.path" routerLinkActive="active" (click)="closed.emit()">{{ l.label }}</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin" (click)="closed.emit()">Moderation</a>
+      }
       <a routerLink="/create" (click)="closed.emit()">Start a fundraiser</a>
-      <button *ngIf="!auth.currentUser()" type="button" (click)="closed.emit(); signIn.emit()">Sign in</button>
-      <button *ngIf="auth.currentUser()" type="button" (click)="closed.emit(); auth.logout()">Sign out</button>
+      @if (!auth.currentUser()) {
+        <button type="button" (click)="closed.emit(); signIn.emit()">Sign in</button>
+      }
+      @if (auth.currentUser()) {
+        <button type="button" (click)="closed.emit(); auth.logout()">Sign out</button>
+      }
     </nav>
   `,
   styles: [`

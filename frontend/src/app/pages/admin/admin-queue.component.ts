@@ -1,5 +1,5 @@
 import { Component, Input, inject } from '@angular/core';
-import { DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
+import { DecimalPipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
@@ -11,119 +11,130 @@ import { plain } from './plain-words';
 /** The fundraisers in one list, each with its score, its warnings and the moderator’s decision. */
 @Component({
   selector: 'app-admin-queue',
-  imports: [DecimalPipe, FormsModule, KeepFocusDirective, NgClass, NgFor, NgIf, RouterLink],
+  imports: [DecimalPipe, FormsModule, KeepFocusDirective, NgClass, RouterLink],
   template: `
     <h2 class="sr-only">Fundraisers in this list</h2>
-    <div class="loading-state" role="status" *ngIf="queue.loading()">
-      <p>Loading the queue…</p>
-    </div>
+    @if (queue.loading()) {
+      <div class="loading-state" role="status">
+        <p>Loading the queue…</p>
+      </div>
+    }
 
-    <p class="notice error" role="alert" *ngIf="queue.error()">{{ queue.error() }}</p>
-    <div class="empty-state card" *ngIf="!queue.loading() && !queue.error() && queue.withStatus(status).length === 0">
-      <h3>Nothing here</h3>
-      <p>There are no fundraisers in this list.</p>
-    </div>
+    @if (queue.error()) {
+      <p class="notice error" role="alert">{{ queue.error() }}</p>
+    }
+    @if (!queue.loading() && !queue.error() && queue.withStatus(status).length === 0) {
+      <div class="empty-state card">
+        <h3>Nothing here</h3>
+        <p>There are no fundraisers in this list.</p>
+      </div>
+    }
 
     <!-- Queue List -->
-    <div class="queue-stack" *ngIf="!queue.loading()">
-      <div class="queue-card card" *ngFor="let c of queue.withStatus(status)">
-        <div class="queue-card-top">
-          <div class="queue-primary-info">
-            <div class="queue-headline-row">
-              <h3>{{ c.title }}</h3>
-              <span class="status-chip" [ngClass]="'chip-' + (c.status || '').toLowerCase()">
-                {{ plain(c.status) }}
-              </span>
+    @if (!queue.loading()) {
+      <div class="queue-stack">
+        @for (c of queue.withStatus(status); track c.id) {
+          <div class="queue-card card">
+            <div class="queue-card-top">
+              <div class="queue-primary-info">
+                <div class="queue-headline-row">
+                  <h3>{{ c.title }}</h3>
+                  <span class="status-chip" [ngClass]="'chip-' + (c.status || '').toLowerCase()">
+                    {{ plain(c.status) }}
+                  </span>
+                </div>
+                <div class="queue-meta-row">
+                  <span>Cause: <strong>{{ categoryLabel(c.category) }}</strong></span>
+                  <span>Place: <strong>{{ c.city }}, {{ c.state }}</strong></span>
+                  @if (c.hospital_name) {
+                    <span>Hospital: <strong>{{ c.hospital_name }}</strong></span>
+                  }
+                  <span>Goal: <strong>{{ rupees(c.goal_amount) }}</strong></span>
+                </div>
+                <p class="queue-excerpt">{{ c.short_description || c.subtitle || c.story }}</p>
+              </div>
+              <!-- AI Score Dial -->
+              <div
+                class="score-ring"
+                [class.ring-green]="((c.ai_trust_score ?? c.authenticity_score) || 0) >= 80"
+                [class.ring-amber]="((c.ai_trust_score ?? c.authenticity_score) || 0) >= 50 && ((c.ai_trust_score ?? c.authenticity_score) || 0) < 80"
+                [class.ring-red]="((c.ai_trust_score ?? c.authenticity_score) || 0) < 50"
+                >
+                <span class="ring-score">{{ (c.ai_trust_score ?? c.authenticity_score) !== undefined ? (c.ai_trust_score ?? c.authenticity_score) : '?' }}</span>
+                <span class="ring-lbl">Check score</span>
+              </div>
             </div>
-
-            <div class="queue-meta-row">
-              <span>Cause: <strong>{{ categoryLabel(c.category) }}</strong></span>
-              <span>Place: <strong>{{ c.city }}, {{ c.state }}</strong></span>
-              <span *ngIf="c.hospital_name">Hospital: <strong>{{ c.hospital_name }}</strong></span>
-              <span>Goal: <strong>{{ rupees(c.goal_amount) }}</strong></span>
+            <!-- AI Dimension Scores Breakdown -->
+            @if (c.ai_dimension_scores) {
+              <div class="ai-dims-bar">
+                @for (dim of getDimensions(c); track dim.label) {
+                  <div class="dim-pill-item">
+                    <span>{{ dim.label }}: <strong>{{ dim.value | number:'1.0-0' }}%</strong></span>
+                  </div>
+                }
+              </div>
+            }
+            <!-- Red Flags Alert -->
+            @if (c.ai_red_flags && c.ai_red_flags.length > 0) {
+              <div class="red-flags-alert">
+                @for (f of c.ai_red_flags; track $index) {
+                  <div class="flag-line">
+                    {{ f }}
+                  </div>
+                }
+              </div>
+            }
+            <!-- Moderation Decision Action Bar -->
+            <div class="decision-action-bar">
+              <input
+                class="input decision-input"
+                [(ngModel)]="queue.notes[c.id]"
+                placeholder="Reason for your decision (kept in the log)"
+                [attr.aria-label]="'Reason for your decision about ' + c.title + ' (kept in the log)'"
+                />
+              <div class="btn-group">
+                <a [routerLink]="['/campaigns', c.id]" class="btn btn-outline btn-sm" [attr.aria-label]="'Open its page: ' + c.title">Open its page</a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  appKeepFocus
+                  [attr.aria-label]="'Approve ' + c.title"
+                  (click)="queue.decide(c, 'APPROVE')"
+                  [disabled]="queue.saving()[c.id]"
+                  >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline"
+                  appKeepFocus
+                  [attr.aria-label]="'Ask for more about ' + c.title"
+                  (click)="queue.decide(c, 'REQUEST_MORE_INFO')"
+                  [disabled]="queue.saving()[c.id]"
+                  >
+                  Ask for more
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-reject"
+                  appKeepFocus
+                  [attr.aria-label]="'Reject ' + c.title"
+                  (click)="queue.decide(c, 'REJECT')"
+                  [disabled]="queue.saving()[c.id]"
+                  >
+                  Reject
+                </button>
+              </div>
             </div>
-
-            <p class="queue-excerpt">{{ c.short_description || c.subtitle || c.story }}</p>
+            @if (queue.decided()[c.id]) {
+              <div class="decision-feedback mt-2" role="status">
+                {{ queue.decided()[c.id] }}
+              </div>
+            }
           </div>
-
-          <!-- AI Score Dial -->
-          <div
-            class="score-ring"
-            [class.ring-green]="((c.ai_trust_score ?? c.authenticity_score) || 0) >= 80"
-            [class.ring-amber]="((c.ai_trust_score ?? c.authenticity_score) || 0) >= 50 && ((c.ai_trust_score ?? c.authenticity_score) || 0) < 80"
-            [class.ring-red]="((c.ai_trust_score ?? c.authenticity_score) || 0) < 50"
-          >
-            <span class="ring-score">{{ (c.ai_trust_score ?? c.authenticity_score) !== undefined ? (c.ai_trust_score ?? c.authenticity_score) : '?' }}</span>
-            <span class="ring-lbl">Check score</span>
-          </div>
-        </div>
-
-        <!-- AI Dimension Scores Breakdown -->
-        <div class="ai-dims-bar" *ngIf="c.ai_dimension_scores">
-          <div class="dim-pill-item" *ngFor="let dim of getDimensions(c)">
-            <span>{{ dim.label }}: <strong>{{ dim.value | number:'1.0-0' }}%</strong></span>
-          </div>
-        </div>
-
-        <!-- Red Flags Alert -->
-        <div class="red-flags-alert" *ngIf="c.ai_red_flags && c.ai_red_flags.length > 0">
-          <div class="flag-line" *ngFor="let f of c.ai_red_flags">
-            {{ f }}
-          </div>
-        </div>
-
-        <!-- Moderation Decision Action Bar -->
-        <div class="decision-action-bar">
-          <input
-            class="input decision-input"
-            [(ngModel)]="queue.notes[c.id]"
-            placeholder="Reason for your decision (kept in the log)"
-            [attr.aria-label]="'Reason for your decision about ' + c.title + ' (kept in the log)'"
-          />
-
-          <div class="btn-group">
-            <a [routerLink]="['/campaigns', c.id]" class="btn btn-outline btn-sm" [attr.aria-label]="'Open its page: ' + c.title">Open its page</a>
-
-            <button
-              type="button"
-              class="btn btn-sm btn-primary"
-              appKeepFocus
-              [attr.aria-label]="'Approve ' + c.title"
-              (click)="queue.decide(c, 'APPROVE')"
-              [disabled]="queue.saving()[c.id]"
-            >
-              Approve
-            </button>
-
-            <button
-              type="button"
-              class="btn btn-sm btn-outline"
-              appKeepFocus
-              [attr.aria-label]="'Ask for more about ' + c.title"
-              (click)="queue.decide(c, 'REQUEST_MORE_INFO')"
-              [disabled]="queue.saving()[c.id]"
-            >
-              Ask for more
-            </button>
-
-            <button
-              type="button"
-              class="btn btn-sm btn-reject"
-              appKeepFocus
-              [attr.aria-label]="'Reject ' + c.title"
-              (click)="queue.decide(c, 'REJECT')"
-              [disabled]="queue.saving()[c.id]"
-            >
-              Reject
-            </button>
-          </div>
-        </div>
-
-        <div class="decision-feedback mt-2" role="status" *ngIf="queue.decided()[c.id]">
-          {{ queue.decided()[c.id] }}
-        </div>
+        }
       </div>
-    </div>
+    }
   `,
   styleUrl: './admin-panels.css',
   styles: [`

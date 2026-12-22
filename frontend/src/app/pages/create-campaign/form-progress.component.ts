@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
+
 
 /** The names of the parts, with the finished ones marked and a line that fills as they are done. */
 @Component({
   selector: 'app-form-progress',
-  imports: [NgFor, NgIf],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol class="progress" [style.--part]="(current + 1) / steps.length" aria-label="Parts of the form">
-      <li *ngFor="let s of steps; let i = index" [class.done]="current > i" [class.now]="current === i" [attr.aria-current]="current === i ? 'step' : null">
-        <span class="sr-only" *ngIf="current > i">Done: </span>{{ i + 1 }}. {{ s }}
-      </li>
+      @for (s of steps; track s; let i = $index) {
+        <li [class.done]="current > i" [class.now]="current === i" [attr.aria-current]="current === i ? 'step' : null">
+          @if (current > i) {<span class="sr-only">Done: </span>}{{ i + 1 }}. {{ s }}
+        </li>
+      }
     </ol>
   `,
   styles: [`

@@ -1,12 +1,11 @@
 import { Component, inject } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CreateFormService } from './create-form.service';
 
 /** Part 3: documents, which go straight to the server, a photo, and the organiser. */
 @Component({
   selector: 'app-supporting-documents-step',
-  imports: [FormsModule, NgFor, NgIf],
+  imports: [FormsModule],
   template: `
     <section aria-labelledby="s3">
       <h2 id="s3">Your documents</h2>
@@ -37,11 +36,19 @@ import { CreateFormService } from './create-form.service';
           <span class="field-hint">PDF or text, up to 20 MB each</span>
         </div>
       </div>
-      <p class="text" *ngIf="state.uploading()" role="status">Uploading…</p>
-      <p class="notice error" role="alert" *ngIf="state.uploadError()">{{ state.uploadError() }}</p>
-      <ul class="files" *ngIf="state.documents().length">
-        <li *ngFor="let doc of state.documents()">{{ doc.title }} <span class="status-ok">Added</span></li>
-      </ul>
+      @if (state.uploading()) {
+        <p class="text" role="status">Uploading…</p>
+      }
+      @if (state.uploadError()) {
+        <p class="notice error" role="alert">{{ state.uploadError() }}</p>
+      }
+      @if (state.documents().length) {
+        <ul class="files">
+          @for (doc of state.documents(); track doc) {
+            <li>{{ doc.title }} <span class="status-ok">Added</span></li>
+          }
+        </ul>
+      }
 
       <div class="field">
         <label class="form-label" for="photo">Link to a photo <span>(optional)</span></label>

@@ -8,15 +8,17 @@ import { IconComponent } from '../icon/icon.component';
 const FOCUSABLE = 'a[href], button, input, select, textarea, iframe, summary, [tabindex]';
 
 /**
- * A card over the page. The page behind it is held still for as long as it exists, so show it with *ngIf and remove it
+ * A card over the page. The page behind it is held still for as long as it exists, so show it with @if and remove it
  * when it asks to close: by its Close button, by Escape, or by a click outside the card.
  *
  * Focus moves to the card, stays inside it, and goes back to where it was when the card closes. If that place is gone by
  * then (the "Sign in" button, once someone has signed in), focus goes to the page's main part.
  *
- *   <app-dialog *ngIf="open()" labelledBy="title" closeLabel="Close sign-in" (closed)="open.set(false)">
- *     <h2 id="title">Sign in</h2> …
- *   </app-dialog>
+ *   @if (open()) {
+ *     <app-dialog labelledBy="title" closeLabel="Close sign-in" (closed)="open.set(false)">
+ *       <h2 id="title">Sign in</h2> …
+ *     </app-dialog>
+ *   }
  */
 @Component({
   selector: 'app-dialog',

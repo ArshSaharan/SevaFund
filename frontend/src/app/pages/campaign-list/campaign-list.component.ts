@@ -1,5 +1,4 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
@@ -15,7 +14,7 @@ type SortKey = 'trending' | 'newest' | 'most_funded';
 
 @Component({
   selector: 'app-campaign-list',
-  imports: [CommonModule, FormsModule, RouterModule, CampaignRowComponent, PageHeadComponent, RevealDirective],
+  imports: [FormsModule, RouterModule, CampaignRowComponent, PageHeadComponent, RevealDirective],
   template: `
     <app-page-head heading="Fundraisers" [weave]="2">
       <p class="lede">
@@ -34,7 +33,9 @@ type SortKey = 'trending' | 'newest' | 'most_funded';
           <label class="form-label" for="cat">Cause</label>
           <select id="cat" class="input" name="cat" [ngModel]="selectedCategory" (ngModelChange)="selectCategory($event)">
             <option value="ALL">All causes</option>
-            <option *ngFor="let c of categories" [value]="c.value">{{ c.label }}</option>
+            @for (c of categories; track c) {
+              <option [value]="c.value">{{ c.label }}</option>
+            }
           </select>
         </div>
         <div class="field">
@@ -49,10 +50,12 @@ type SortKey = 'trending' | 'newest' | 'most_funded';
 
       <div class="under">
         <p aria-live="polite">
-          <ng-container *ngIf="!loading() && !failed()">
-            {{ total }} {{ total === 1 ? 'fundraiser' : 'fundraisers' }}<ng-container *ngIf="selectedCategory !== 'ALL'"> in {{ labelOf(selectedCategory) }}</ng-container><ng-container *ngIf="searchQuery"> matching “{{ searchQuery }}”</ng-container>
-          </ng-container>
-          <ng-container *ngIf="loading()">Loading fundraisers…</ng-container>
+          @if (!loading() && !failed()) {
+            {{ total }} {{ total === 1 ? 'fundraiser' : 'fundraisers' }}@if (selectedCategory !== 'ALL') { in {{ labelOf(selectedCategory) }}}@if (searchQuery) { matching “{{ searchQuery }}”}
+          }
+          @if (loading()) {
+            Loading fundraisers…
+          }
         </p>
         <label class="check-line">
           <input type="checkbox" [(ngModel)]="highScoreOnly" (ngModelChange)="reload()" />
@@ -60,26 +63,34 @@ type SortKey = 'trending' | 'newest' | 'most_funded';
         </label>
       </div>
 
-      <p class="notice error" role="alert" *ngIf="failed()">
-        The fundraisers could not be loaded. Check your connection, then
-        <button type="button" class="text-link" (click)="loadCampaigns()">try again</button>.
-      </p>
+      @if (failed()) {
+        <p class="notice error" role="alert">
+          The fundraisers could not be loaded. Check your connection, then
+          <button type="button" class="text-link" (click)="loadCampaigns()">try again</button>.
+        </p>
+      }
 
-      <div class="notice" *ngIf="!loading() && !failed() && !campaigns().length">
-        <p><strong>No fundraisers match.</strong> Try another word or cause.</p>
-        <button class="btn btn-outline btn-sm mt-3" type="button" (click)="resetFilters()">Clear the filters</button>
-      </div>
+      @if (!loading() && !failed() && !campaigns().length) {
+        <div class="notice">
+          <p><strong>No fundraisers match.</strong> Try another word or cause.</p>
+          <button class="btn btn-outline btn-sm mt-3" type="button" (click)="resetFilters()">Clear the filters</button>
+        </div>
+      }
 
       <h2 class="sr-only">Fundraisers found</h2>
       <div class="results" [class.stale]="loading()">
-        <app-campaign-row *ngFor="let c of campaigns(); trackBy: trackById; let i = index" [campaign]="c" appReveal [revealDelay]="(i % 4) * 0.07"></app-campaign-row>
+        @for (c of campaigns(); track c.id; let i = $index) {
+          <app-campaign-row [campaign]="c" appReveal [revealDelay]="(i % 4) * 0.07"></app-campaign-row>
+        }
       </div>
 
-      <nav class="pages" *ngIf="totalPages > 1" aria-label="Pages of fundraisers">
-        <button class="btn btn-outline btn-sm" type="button" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">Previous</button>
-        <span>Page {{ currentPage }} of {{ totalPages }}</span>
-        <button class="btn btn-outline btn-sm" type="button" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">Next</button>
-      </nav>
+      @if (totalPages > 1) {
+        <nav class="pages" aria-label="Pages of fundraisers">
+          <button class="btn btn-outline btn-sm" type="button" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">Previous</button>
+          <span>Page {{ currentPage }} of {{ totalPages }}</span>
+          <button class="btn btn-outline btn-sm" type="button" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">Next</button>
+        </nav>
+      }
     </div>
   `,
   styles: [`
@@ -205,10 +216,6 @@ export class CampaignListComponent implements OnInit, OnDestroy {
     this.currentPage = page;
     this.loadCampaigns();
     this.scroll.scrollTo(this.resultsRef.nativeElement);
-  }
-
-  trackById(_: number, c: Campaign): number {
-    return c.id;
   }
 
   ngOnDestroy(): void {
