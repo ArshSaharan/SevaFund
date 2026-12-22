@@ -122,7 +122,7 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
   onTab(event: Event): void {
     const card = this.cardRef.nativeElement;
     const stops = Array.from(card.querySelectorAll<HTMLElement>(FOCUSABLE))
-      .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0);
+      .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.offsetWidth > 0); // Google's button brings an empty frame
     const at = document.activeElement;
     const back = (event as KeyboardEvent).shiftKey;
     const edge = back ? stops[0] : stops[stops.length - 1];

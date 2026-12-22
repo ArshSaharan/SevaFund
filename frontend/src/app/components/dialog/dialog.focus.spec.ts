@@ -64,6 +64,16 @@ describe('Sign-in dialog by keyboard', () => {
     expect(at()).withContext('forwards from the last').toBe(close);
   });
 
+  it('passes over what can’t be seen, such as the empty frame beside Google’s button', () => {
+    open();
+    const empty = document.createElement('iframe');
+    empty.style.cssText = 'width: 0; height: 0; border: 0;';
+    card().append(empty);
+    page.get('[role=dialog] .auth-toggle-row button').focus();
+    press('Tab');
+    expect(at()).toBe(page.get('[aria-label="Close sign-in"]'));
+  });
+
   it('comes back inside if the focus was lost', () => {
     open();
     at().blur();
