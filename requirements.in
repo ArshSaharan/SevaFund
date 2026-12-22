@@ -9,6 +9,7 @@ uvicorn[standard]>=0.58,<0.59
 anyio>=4.16,<5              # what Starlette runs on; keeps slow documents away from other visitors
 pydantic>=2.13.5,<2.14
 sqlalchemy>=2.0.54,<2.1
+greenlet>=3.5.6,<4          # SQLAlchemy needs it on Linux, but doesn't ask for it on a Mac, where this list may be written
 pyjwt>=2.15.1,<3
 bcrypt>=5,<6
 httpx>=0.28.1,<0.29         # Razorpay, SMS and Gemini

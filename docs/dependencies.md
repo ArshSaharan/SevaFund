@@ -19,7 +19,8 @@ means that two packages don't fit.
 
 **Backend.** Write what the app needs in `requirements.in`, then run the two `pip-compile` commands at its top
 (`pip install pip-tools`). They fill `requirements.txt` with every package, its exact version and its checksums.
-`requirements-dev.txt` is the same plus the tests' own packages. A test fails if they don't match.
+`requirements-dev.txt` is the same plus the tests' own packages. A test fails if they don't match. Some packages need others
+only on Linux, which a list written on a Mac leaves out; the same tests name them, and they are then added to `requirements.in`.
 
 Afterwards run every check in the README, and look at the site: the tests don't see spacing or animation.
 
