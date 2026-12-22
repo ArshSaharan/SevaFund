@@ -1,4 +1,5 @@
 import hmac
+import time
 from typing import Optional
 from fastapi import Depends, HTTPException, Header, status
 from sqlalchemy.orm import Session
@@ -6,6 +7,10 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
 from app.services.security import decode_access_token, password_mark
+
+MODERATOR_ROLES = ("ADMIN", "TRUST_REVIEWER")
+# A stolen moderator token opens donors' details and approves fundraisers, so it lasts a working day, not a week.
+MODERATOR_SESSION_SECONDS = 12 * 60 * 60
 
 def get_current_user_optional(
     authorization: Optional[str] = Header(None),
@@ -32,7 +37,8 @@ def get_current_user_optional(
             user = db.query(User).filter(User.id == user_id).first()
             # Tokens issued before this mark existed don't carry it; they expire within 7 days of the update.
             if user and ("pwd" not in payload or hmac.compare_digest(str(payload["pwd"]), password_mark(user.hashed_password))):
-                return user
+                too_old = user.role in MODERATOR_ROLES and time.time() - payload["iat"] > MODERATOR_SESSION_SECONDS
+                return None if too_old else user
         except (ValueError, TypeError):
             pass
 
@@ -75,7 +81,7 @@ def require_trust_reviewer_or_admin(
     """
     Requires either TRUST_REVIEWER or ADMIN role.
     """
-    if current_user.role not in ["ADMIN", "TRUST_REVIEWER"]:
+    if current_user.role not in MODERATOR_ROLES:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Forbidden: Moderator or Administrator access required."
