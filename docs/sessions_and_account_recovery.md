@@ -19,7 +19,7 @@ How signing in works today, what it can't do, and what to build next. Written De
 |---|---|
 | Signing out is not known to the server | A copied token keeps working until it expires |
 | No "sign out everywhere" | After losing a phone, the only ways to end its session are a changed password or a new `SECRET_KEY`, which signs everybody out |
-| The token is in `localStorage` | A script injected into the site could read it. None is known; the site sends no Content-Security-Policy yet |
+| The token is in `localStorage` | A script injected into the site could read it. None is known, and the Content-Security-Policy keeps browsers from running one |
 | No password reset and no way to change a password | See "Password reset" below |
 | No route removes a moderator's role | It takes a change in the database. It works at once |
 
