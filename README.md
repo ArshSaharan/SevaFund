@@ -85,9 +85,9 @@ crowdfunding/
 |-- frontend/
 |   |-- src/
 |   |   |-- app/
-|   |   |   |-- components/    # Navbar, footer, logo, campaign row, fee table, route progress
-|   |   |   |-- pages/         # Routed views: home, campaigns, campaign detail, how-it-works, trust, about, privacy, create, admin
-|   |   |   `-- services/      # Angular services: auth, campaigns, donations, theme, scrolling
+|   |   |   |-- components/    # Shared: header, dialog, icon, amount field, footer, logo, campaign row, fee table, route progress
+|   |   |   |-- pages/         # Routed views, one folder each; the larger ones are split into components beside the page
+|   |   |   `-- services/      # Angular services: auth, campaigns, donations, checkout, saved drafts, theme, scrolling
 |   |   |-- index.html         # Fonts, theme bootstrap (no flash), Razorpay and Google GIS scripts
 |   |   `-- styles.css         # Design tokens (light and dark) and base styles
 |   |-- package.json
@@ -248,6 +248,13 @@ To stop a pull request from being merged while a check fails, turn this on once 
 
 - **Errors.** Pages show failed requests with `apiErrorMessage()` from `src/app/errors/api-error.ts`. It turns validation errors into sentences and never shows what a failing server said. `error.interceptor.ts` signs a visitor out when the server stops accepting their token.
 - **Moderation.** `admin.guard.ts` asks the server who is signed in before `/admin` opens; anyone else gets the moderator sign-in. The guard only decides what to show. The API checks the administrator role itself on every admin request, and `tests/test_admin_permissions.py` covers every admin route.
+
+## Larger Pages and Saved Drafts
+
+- **Pages in parts.** The fundraiser, create and moderation pages each load their data and lay out components from their own folder. State that must survive a change of part or tab lives in a service the page provides: `create-form.service.ts`, `moderation-queue.service.ts` and `donations-ledger.service.ts`.
+- **Donations.** `donation-checkout.service.ts` runs a donation from order to recorded receipt, and finishes even if the donor leaves the page. It never decides that a payment is good; the server does.
+- **Saved drafts.** `draft-save.service.ts` keeps a signed-in person's unsent fundraiser in `localStorage` for up to 14 days, and removes it once it is sent. Only the fields in its `FIELDS` list are written. Documents, the name fields, the mobile number and the hospital ID are never on that list, and PAN or Aadhaar numbers typed into the text are taken out first. If you add a field, update the "On your device" part of the privacy page to match.
+- **Tests.** Page tests use what a visitor sees, through the helpers in `src/testing/page.ts`, so they keep working when the code behind a page moves.
 
 ---
 
