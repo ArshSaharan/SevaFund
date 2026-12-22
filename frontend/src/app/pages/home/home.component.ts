@@ -143,7 +143,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!list.length) return;
     const requests = list.map((c) =>
       this.donations.getCampaignDonations(c.id).pipe(
-        map((res: any) => (Array.isArray(res) ? res : res?.donations || res?.items || []) as any[]),
+        map((res) => (Array.isArray(res) ? res : res?.donations || res?.items || [])),
         map((rows) => rows.map((d): Gift => ({ name: d.donor_name, amount: d.amount, at: d.created_at, campaign: c.title, campaignId: c.id }))),
         catchError(() => of([] as Gift[])),
       ),

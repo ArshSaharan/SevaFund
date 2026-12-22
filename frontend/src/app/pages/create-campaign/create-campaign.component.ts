@@ -6,6 +6,7 @@ import { CampaignService } from '../../services/campaign.service';
 import { AiService } from '../../services/ai.service';
 import { Subject } from 'rxjs';
 import { debounceTime, finalize, takeUntil } from 'rxjs/operators';
+import { ProofDocument, VerificationResult } from '../../models/campaign.model';
 import { AuthService } from '../../services/auth.service';
 import { SmoothScrollService } from '../../services/smooth-scroll.service';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
@@ -238,7 +239,7 @@ import { CATEGORIES, categoryLabel, rupees } from '../../shared/campaign-format'
 
           <div class="result" *ngIf="!verifying() && liveScore() as r">
             <h3>Automatic check: {{ (r.authenticity_score ?? r.overall_score) | number: '1.0-0' }} out of 100</h3>
-            <p class="text">{{ scoreMeaning(r.authenticity_score ?? r.overall_score ?? 0) }}</p>
+            <p class="text">{{ scoreMeaning(r.authenticity_score ?? r.overall_score) }}</p>
             <ng-container *ngIf="(r.missing_requirements || r.suggestions)?.length">
               <h4>What would help</h4>
               <ul><li *ngFor="let m of r.missing_requirements || r.suggestions">{{ m }}</li></ul>
@@ -342,8 +343,8 @@ export class CreateCampaignComponent implements OnInit, OnDestroy {
   enhancing = signal(false);
   enhanceError = signal('');
   verifying = signal(false);
-  liveScore = signal<any>(null);
-  uploadedDocuments: any[] = [];
+  liveScore = signal<VerificationResult | null>(null);
+  uploadedDocuments: ProofDocument[] = [];
   documentType = 'HOSPITAL_ESTIMATE';
   uploadingDocs = signal(false);
   uploadError = signal('');

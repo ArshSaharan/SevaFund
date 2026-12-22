@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { StoryEnhanceResponse, VerificationResult, BenchmarkComparison } from '../models/campaign.model';
+import { ProofDocument, StoryEnhanceResponse, VerificationResult, BenchmarkComparison } from '../models/campaign.model';
 
 @Injectable({
   providedIn: 'root'
@@ -47,22 +47,17 @@ export class AiService {
     beneficiary_type?: string;
     city?: string;
     state?: string;
-    documents?: any[];
+    documents?: ProofDocument[];
   }): Observable<VerificationResult> {
     return this.http.post<VerificationResult>(`${this.apiUrl}/verify-request`, data);
   }
 
-  uploadProofDocument(file: File, docType = 'OTHER'): Observable<{
-    doc_type: string;
-    title: string;
-    file_url: string;
-    verified: boolean;
-  }> {
+  uploadProofDocument(file: File, docType = 'OTHER'): Observable<ProofDocument> {
     const form = new FormData();
     form.append('file', file);
     form.append('doc_type', docType);
     form.append('title', file.name);
-    return this.http.post<any>(`${environment.apiUrl}/documents/upload`, form);
+    return this.http.post<ProofDocument>(`${environment.apiUrl}/documents/upload`, form);
   }
 
   checkCostBenchmark(category: string, description: string, requestedAmount: number): Observable<BenchmarkComparison> {

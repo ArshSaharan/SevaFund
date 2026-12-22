@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 import { CampaignService } from '../../services/campaign.service';
 import { DonationService } from '../../services/donation.service';
 import { AuthService } from '../../services/auth.service';
-import { Campaign, AdminDonationItem, AdminDonationsSummary } from '../../models/campaign.model';
+import { Campaign, AdminDonationItem, AdminDonationsSummary, AuditLogEntry } from '../../models/campaign.model';
 
 import { categoryLabel, rupees } from '../../shared/campaign-format';
 @Component({
@@ -32,8 +32,9 @@ import { categoryLabel, rupees } from '../../shared/campaign-format';
 
         <form (ngSubmit)="loginAsAdmin()" class="gate-form">
           <div class="form-group">
-            <label class="form-label">Email</label>
+            <label class="form-label" for="mod-email">Email</label>
             <input
+              id="mod-email"
               type="email"
               class="input"
               [(ngModel)]="loginEmail"
@@ -44,8 +45,9 @@ import { categoryLabel, rupees } from '../../shared/campaign-format';
             />
           </div>
           <div class="form-group mt-3">
-            <label class="form-label">Password</label>
+            <label class="form-label" for="mod-password">Password</label>
             <input
+              id="mod-password"
               type="password"
               class="input"
               [(ngModel)]="loginPassword"
@@ -466,7 +468,7 @@ export class AdminComponent implements OnInit {
     { label: 'Decision log', value: 'audit_logs' }
   ];
 
-  auditLogs = signal<any[]>([]);
+  auditLogs = signal<AuditLogEntry[]>([]);
   loadingAuditLogs = signal(false);
 
   adminDonations = signal<AdminDonationItem[]>([]);
@@ -537,7 +539,7 @@ export class AdminComponent implements OnInit {
 
   loadAuditLogs() {
     this.loadingAuditLogs.set(true);
-    this.http.get<any[]>(`${environment.apiUrl}/admin/audit-logs`).subscribe({
+    this.http.get<AuditLogEntry[]>(`${environment.apiUrl}/admin/audit-logs`).subscribe({
       next: (res) => {
         this.auditLogs.set(res || []);
         this.loadingAuditLogs.set(false);

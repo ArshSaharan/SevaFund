@@ -6,11 +6,11 @@ import { Title } from '@angular/platform-browser';
 import { CampaignService } from '../../services/campaign.service';
 import { DonationService } from '../../services/donation.service';
 import { AuthService } from '../../services/auth.service';
-import { Campaign, CampaignAudit, CampaignUpdate } from '../../models/campaign.model';
+import { Campaign, CampaignAudit, CampaignDonation, CampaignUpdate, DonationReceipt } from '../../models/campaign.model';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { CountUpDirective, FillDirective, RevealDirective } from '../../animation';
 import { SmoothScrollService } from '../../services/smooth-scroll.service';
-import { RazorpayCheckout, loadRazorpayCheckout } from '../../services/razorpay-checkout';
+import { RazorpayCheckout, RazorpayOptions, loadRazorpayCheckout } from '../../services/razorpay-checkout';
 import {
   LISTED_MIN_SCORE, beneficiaryOf, categoryLabel, documentLabel, gatewayFee, ownPhoto, percentRaised, placeOf, rupees, scoreOf, summaryOf,
 } from '../../shared/campaign-format';
@@ -368,7 +368,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
 
   campaign = signal<Campaign | null>(null);
   loading = signal(true);
-  donors = signal<any[]>([]);
+  donors = signal<CampaignDonation[]>([]);
   updates = signal<CampaignUpdate[]>([]);
 
   donationAmount = 500;
@@ -401,7 +401,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
   donating = signal(false);
   donationSuccess = signal(false);
   donationError = signal('');
-  receipt = signal<any>(null);
+  receipt = signal<DonationReceipt | null>(null);
   copied = signal(false);
 
   quickAmounts = [300, 500, 1000, 2500, 5000, 10000];
@@ -541,7 +541,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
     const amount = this.donationAmount;
     this.donationService.createGatewayOrder(c.id, amount).subscribe({
       next: (order) => {
-        const options: any = {
+        const options: RazorpayOptions = {
           key: order.key_id,
           amount: order.amount,
           currency: order.currency,
@@ -554,7 +554,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
             contact: this.donorPhone ? (this.donorPhone.startsWith('+91') ? this.donorPhone : `+91${this.donorPhone}`) : undefined
           },
           theme: { color: '#443AC0' },
-          handler: (response: any) => this.zone.run(() => {
+          handler: (response) => this.zone.run(() => {
             if (!response?.razorpay_order_id || !response?.razorpay_payment_id || !response?.razorpay_signature) {
               this.donating.set(false);
               this.donationError.set('The payment could not be confirmed. If money was debited, it will be reconciled by Razorpay.');
@@ -574,7 +574,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
         try {
           const rzpInstance = new rzp(options);
           rzpInstance.open();
-        } catch (e) {
+        } catch {
           this.donating.set(false);
           this.donationError.set('Could not open Razorpay Checkout. No payment was taken.');
         }

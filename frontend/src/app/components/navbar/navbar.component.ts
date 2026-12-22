@@ -29,11 +29,20 @@ const LINKS = [
 
 const GOOGLE_CLIENT_ID = '716731888527-pjc53ng4c8kbvrptjg1962o07mqge508.apps.googleusercontent.com';
 
+/** The parts of Google Identity Services used here. */
+interface GoogleIdentity {
+  initialize(options: { client_id: string; callback: (response: GoogleCredential) => void; auto_select: boolean }): void;
+  renderButton(parent: HTMLElement, options: Record<string, string | number>): void;
+}
+interface GoogleCredential { credential?: string }
+type GoogleWindow = Window & { google?: { accounts?: { id?: GoogleIdentity } } };
+const googleIdentity = (): GoogleIdentity | undefined => (window as GoogleWindow).google?.accounts?.id;
+
 // Google Identity Services is loaded lazily, the first time the Google tab is opened.
 let gsiLoader: Promise<void> | undefined;
 
 function loadGoogleIdentity(): Promise<void> {
-  if ((window as any).google?.accounts?.id) return Promise.resolve();
+  if (googleIdentity()) return Promise.resolve();
   gsiLoader ??= new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = 'https://accounts.google.com/gsi/client';
@@ -104,9 +113,11 @@ function loadGoogleIdentity(): Promise<void> {
       </nav>
     </header>
 
-    <!-- Authentication modal -->
+    <!-- Authentication modal. Clicking outside is a shortcut for the mouse; the keyboard closes it with Escape (onEscape) or the Close button. -->
+    <!-- eslint-disable @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
     <div class="auth-modal-overlay" data-lenis-prevent *ngIf="showAuthModal()" (click)="closeAuthModal()">
       <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title" (click)="$event.stopPropagation()">
+        <!-- eslint-enable @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
         <button class="modal-close" type="button" (click)="closeAuthModal()" aria-label="Close sign-in">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -497,23 +508,23 @@ export class NavbarComponent implements AfterViewInit, AfterViewChecked, OnDestr
   }
 
   private renderGoogleButton(): void {
-    const goog = (window as any).google;
+    const google = googleIdentity();
     const container = document.getElementById('google-signin-btn');
     // The modal may have closed (or the tab changed) while the script was loading,
     // or an earlier load already drew the button here.
-    if (!goog?.accounts?.id || !container || container.childElementCount > 0) return;
+    if (!google || !container || container.childElementCount > 0) return;
 
     if (!this.googleInitialized) {
-      goog.accounts.id.initialize({
+      google.initialize({
         client_id: GOOGLE_CLIENT_ID,
-        callback: (response: any) => {
+        callback: (response) => {
           this.ngZone.run(() => this.handleGoogleCredential(response));
         },
         auto_select: false,
       });
       this.googleInitialized = true;
     }
-    goog.accounts.id.renderButton(container, {
+    google.renderButton(container, {
       theme: this.theme.theme() === 'dark' ? 'filled_black' : 'outline',
       size: 'large',
       width: 360,
@@ -590,7 +601,7 @@ export class NavbarComponent implements AfterViewInit, AfterViewChecked, OnDestr
     });
   }
 
-  private handleGoogleCredential(response: any): void {
+  private handleGoogleCredential(response: GoogleCredential): void {
     this.googleLoading.set(true);
     this.authError.set('');
     if (response?.credential) {
@@ -599,7 +610,7 @@ export class NavbarComponent implements AfterViewInit, AfterViewChecked, OnDestr
           this.googleLoading.set(false);
           this.closeAuthModal();
         },
-        error: (err: any) => {
+        error: (err) => {
           this.googleLoading.set(false);
           this.authError.set(err?.error?.detail || 'Google sign-in failed on server.');
         }

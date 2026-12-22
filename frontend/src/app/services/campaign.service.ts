@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Campaign, CampaignAudit, CampaignListResponse, CampaignUpdate, VerificationResult } from '../models/campaign.model';
+import { Campaign, CampaignAudit, CampaignListResponse, CampaignQueue, CampaignUpdate, VerificationResult } from '../models/campaign.model';
 import { LISTED_MIN_SCORE } from '../shared/campaign-format';
 
 @Injectable({
@@ -75,7 +75,7 @@ export class CampaignService {
     return this.getCampaign(id);
   }
 
-  createCampaign(campaignData: any): Observable<Campaign> {
+  createCampaign(campaignData: Partial<Campaign>): Observable<Campaign> {
     return this.http.post<Campaign>(`${this.apiUrl}/campaigns`, campaignData);
   }
 
@@ -83,8 +83,8 @@ export class CampaignService {
     return this.http.post<VerificationResult>(`${this.apiUrl}/campaigns/${id}/verify`, {});
   }
 
-  getAdminQueue(): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/admin/flagged`);
+  getAdminQueue(): Observable<CampaignQueue> {
+    return this.http.get<CampaignQueue>(`${this.apiUrl}/admin/flagged`);
   }
 
   adminDecision(id: number, decision: string, notes?: string): Observable<Campaign> {

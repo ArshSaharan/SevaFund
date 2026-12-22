@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { DonationReceipt, CreateGatewayOrderResponse, AdminDonationsResponse } from '../models/campaign.model';
+import { CampaignDonations, DonationReceipt, CreateGatewayOrderResponse, AdminDonationsResponse } from '../models/campaign.model';
 
 @Injectable({
   providedIn: 'root'
@@ -37,8 +37,8 @@ export class DonationService {
     return this.http.post<DonationReceipt>(`${this.apiUrl}/campaigns/${campaignId}/donate`, donationData);
   }
 
-  getCampaignDonations(campaignId: number): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/campaigns/${campaignId}/donations`);
+  getCampaignDonations(campaignId: number): Observable<CampaignDonations> {
+    return this.http.get<CampaignDonations>(`${this.apiUrl}/campaigns/${campaignId}/donations`);
   }
 
   getAdminDonations(params?: { campaign_id?: number; search?: string; page?: number; limit?: number }): Observable<AdminDonationsResponse> {
