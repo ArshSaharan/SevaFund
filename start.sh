@@ -4,7 +4,28 @@
 # ==============================================================================
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export PATH="$HOME/.local/node/bin:$PATH"
+# Copies of Node.js in the home folder come before the computer's own; the newer one first.
+for folder in "$HOME/.local/node/bin" "$HOME/.local/node-24/bin"; do
+    [ -d "$folder" ] && export PATH="$folder:$PATH"
+done
+
+# Say what is missing, instead of failing somewhere in the middle.
+NEED_NODE="$(cat "$PROJECT_ROOT/.nvmrc")"
+NEED_PYTHON="$(cat "$PROJECT_ROOT/.python-version")"
+HAVE_NODE="$(node --version 2>/dev/null)"
+HAVE_PYTHON="$("$PROJECT_ROOT/.venv/bin/python" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null)"
+if [ "${HAVE_NODE%%.*}" != "v$NEED_NODE" ]; then
+    echo "SevaFund needs Node.js $NEED_NODE, and found ${HAVE_NODE:-none}. See Prerequisites in README.md."
+    exit 1
+fi
+if [ "$HAVE_PYTHON" != "$NEED_PYTHON" ]; then
+    echo "SevaFund needs a .venv with Python $NEED_PYTHON, and found ${HAVE_PYTHON:-none}. See Backend Setup in README.md."
+    exit 1
+fi
+if [ ! -d "$PROJECT_ROOT/frontend/node_modules" ]; then
+    echo "The frontend's packages are missing. Run: cd frontend && npm ci"
+    exit 1
+fi
 
 echo "=========================================================="
 echo "🇮🇳  Starting SevaFund India (Backend + Angular Frontend)"

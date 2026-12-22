@@ -140,7 +140,7 @@ Configure the following variables in `.env`:
 
 ```bash
 # Create and activate virtual environment
-python3 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 
 # Install dependencies
@@ -162,8 +162,8 @@ In a separate terminal:
 ```bash
 cd frontend
 
-# Install Node dependencies
-npm install
+# Install exactly the packages of the lockfile
+npm ci
 
 # Start Angular development server
 npm start
