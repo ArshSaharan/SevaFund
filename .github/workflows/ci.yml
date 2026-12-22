@@ -51,7 +51,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           grep -q 'http-equiv="Content-Security-Policy"' dist/frontend/browser/index.html
-          ! grep -rlE 'localhost|127\.0\.0\.1' dist/frontend/browser
+          test -z "$(grep -rlE 'localhost|127\.0\.0\.1' dist/frontend/browser)"
           test -z "$(find dist/frontend/browser -name '*.map')"
 
   backend:
