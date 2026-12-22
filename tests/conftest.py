@@ -56,6 +56,15 @@ def fresh_rate_limits():
         limit.clear()
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """On GitHub every test must run: one that is skipped there would look like one that passed."""
+    report = yield
+    if report.skipped and os.environ.get("CI"):
+        report.outcome, report.longrepr = "failed", f"{item.nodeid} was skipped. Tests may not be skipped in CI."
+    return report
+
+
 class _ExternalHTTPBlocked:
     """Replaces httpx inside the SMS and payment services during tests: any request fails the test immediately.
     Exception classes (httpx.HTTPError ...) are passed through so error handling still works."""

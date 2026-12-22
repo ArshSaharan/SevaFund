@@ -1,0 +1,47 @@
+# Looks up every package in the lockfiles in the public lists of known flaws: once a week, and when a lockfile changes.
+# It reports and changes nothing. It isn't part of "CI passed", because a flaw published today would otherwise stop work
+# that has nothing to do with it. Read a red run within a few days: docs/dependencies.md says how to judge one.
+name: Dependencies
+
+on:
+  schedule:
+    - cron: '30 3 * * 1'
+  pull_request:
+    paths: ['frontend/package-lock.json', 'requirements*.txt', '.github/workflows/dependencies.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Known flaws in packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Frontend
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          { echo '## Frontend'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          npm audit --package-lock-only | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit ${failed:-0}
+      - name: Backend
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          python -m pip install -q pip-audit==2.10.1
+          { echo '## Backend'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          pip-audit -r requirements-dev.txt --require-hashes --disable-pip --desc off 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit ${failed:-0}

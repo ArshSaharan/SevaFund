@@ -79,8 +79,8 @@ def test_run_py_and_the_sample_data_refuse_a_real_server(tmp_path):
     for script, reason in (("run.py", "development only"), ("seed_data.py", "Refusing to seed")):
         result = subprocess.run(
             [sys.executable, str(ROOT / script)], cwd=tmp_path, capture_output=True, text=True, timeout=60,
-            env=server_env(tmp_path, APP_ENV="production", SEED_USER_PASSWORD="A-private-user-pass-42",
-                           SEED_ADMIN_PASSWORD="A-private-admin-pass-42"))
+            env=server_env(tmp_path, APP_ENV="production", SEED_USER_PASSWORD=secrets.token_hex(12),
+                           SEED_ADMIN_PASSWORD=secrets.token_hex(12)))
         assert result.returncode != 0 and reason in result.stderr
     assert not (tmp_path / "real.db").exists()
 
