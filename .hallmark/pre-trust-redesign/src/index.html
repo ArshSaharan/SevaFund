@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <base href="/">
+  <title>SevaFund India — Every rupee, accounted for</title>
+  <meta name="description" content="AI-verified medical crowdfunding for India. Transparent fundraising with 0% platform fee, UPI payments, Section 80G tax receipts and direct hospital settlement.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14162B" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="index, follow">
+
+  <meta property="og:title" content="SevaFund India — Every rupee, accounted for">
+  <meta property="og:description" content="Transparent medical fundraising with AI verification, 0% platform fee, and direct hospital transfers.">
+  <meta property="og:type" content="website">
+
+  <!-- The SevaFund mark on its tile (geometry: src/app/components/logo/brand-mark.ts) -->
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='23' fill='%23443AC0'/%3E%3Cg transform='matrix(0.68 0 0 0.68 16 16)'%3E%3Cpath d='M77.16 24.6A28.91 24.5 0 1 0 37.5 55.09A13.5 13.5 0 0 1 41.68 39.37A11.21 9.5 0 0 1 56.88 25.5ZM22.84 75.4A28.91 24.5 0 1 0 62.5 44.91A13.5 13.5 0 0 1 58.32 60.63A11.21 9.5 0 0 1 43.12 74.5Z' fill='%23FFF'/%3E%3Ccircle cx='50' cy='50' r='8.5' fill='%23FEAF1E'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400..800;1,400..600&display=swap">
+  <!-- Devanagari glyphs for the word "सेवा" on the Home and About pages only (subset via text=) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&text=%E0%A4%B8%E0%A5%87%E0%A4%B5%E0%A4%BE&display=swap">
+
+  <!-- Apply the saved / system theme before first paint to avoid a flash -->
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var stored = localStorage.getItem('sevafund-theme');
+        if (stored === 'light' || stored === 'dark') {
+          theme = stored;
+        } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          theme = 'dark';
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

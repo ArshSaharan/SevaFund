@@ -1,0 +1,940 @@
+:host { display: block; }
+
+/* ═══ Hero: night field under a clear header; copy left, an arch-framed family and live cards right ═══ */
+
+.hero {
+  --hero-glow: oklch(78% 0.16 70);
+  --hero-violet: oklch(46% 0.19 285);
+  --on-glass: oklch(100% 0 0 / 0.08);
+  --glass-line: oklch(100% 0 0 / 0.14);
+  /* Run up under the sticky header, which stays clear while it sits over the hero */
+  margin-top: calc(-1 * var(--navbar-height));
+  padding-top: calc(var(--navbar-height) + clamp(32px, 4.5vw, 64px));
+  padding-bottom: clamp(24px, 2.5vw, 36px);
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 55% 65% at 80% 30%, color-mix(in oklab, var(--hero-violet) 70%, transparent), transparent 70%),
+    radial-gradient(ellipse 45% 55% at 0% 100%, color-mix(in oklab, var(--hero-glow) 16%, transparent), transparent 70%),
+    linear-gradient(170deg, oklch(24% 0.09 277), oklch(18% 0.065 275) 55%, oklch(15% 0.05 274));
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+}
+
+.hero-glow-a {
+  top: -18%;
+  left: 18%;
+  width: 34vw;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, oklch(52% 0.2 300 / 0.3), transparent);
+}
+
+.hero-glow-b {
+  bottom: -30%;
+  right: 30%;
+  width: 40vw;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--hero-glow) 12%, transparent), transparent);
+}
+
+/* Film grain, so the dark reads as a surface rather than a flat fill */
+.hero-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 72px);
+}
+
+.hero-copy {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 16px 5px 5px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-full);
+  background: var(--on-glass);
+  color: var(--on-night);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kicker-seal {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.kicker-seal svg,
+.hero-actions svg,
+.hero-proof svg,
+.float svg,
+.trail svg,
+.live-next svg,
+.block-head svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kicker-seal svg { stroke-width: 2.4; }
+
+.hero-title {
+  max-width: 11ch;
+  font-size: clamp(2.9rem, 6vw, 5.25rem);
+  font-weight: 760;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: var(--on-night);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* "accounted for." in marigold, with a hand-drawn stroke that draws once the line has landed (--hl) */
+.hero-title .hl {
+  position: relative;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.hero-title .hl::after {
+  content: '';
+  position: absolute;
+  left: 0.03em;
+  right: 0.12em;
+  bottom: -0.03em;
+  height: 0.15em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 18' preserveAspectRatio='none'%3E%3Cpath d='M3 13C58 6 128 3 196 6s80 7 101 2' fill='none' stroke='%23F4B740' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+  clip-path: inset(0 calc(100% - var(--hl, 100%)) 0 0);
+}
+
+.hero-lede {
+  max-width: 34em;
+  font-size: clamp(1.0625rem, 1.25vw, 1.1875rem);
+  line-height: 1.6;
+  color: var(--on-night-2);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.hero-actions .btn-outline { background: var(--on-glass); border-color: var(--glass-line); }
+.hero-actions .btn-outline:hover { background: oklch(100% 0 0 / 0.14); border-color: oklch(100% 0 0 / 0.3); }
+
+.hero-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 4px;
+  list-style: none;
+  font-size: 14.5px;
+  font-weight: 550;
+  color: var(--on-night-2);
+}
+
+.hero-proof li { display: inline-flex; align-items: center; gap: 8px; }
+
+.hero-proof svg {
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 50%;
+  background: oklch(78% 0.15 160 / 0.16);
+  color: oklch(82% 0.14 160);
+  stroke-width: 2.6;
+}
+
+/* ── The stage ── */
+
+.hero-stage {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  justify-self: end;
+  width: min(100%, 540px);
+  aspect-ratio: 54 / 60;
+}
+
+/* Marigold light behind the arch */
+.hero-stage::before {
+  content: '';
+  position: absolute;
+  inset: 10% -4% 6% 18%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--hero-glow) 34%, transparent), transparent);
+  filter: blur(24px);
+  translate: calc(var(--px) * -10px) calc(var(--py) * -10px);
+}
+
+.stage-rings {
+  position: absolute;
+  left: 58%;
+  top: 45%;
+  width: 118%;
+  aspect-ratio: 1;
+  translate: calc(-50% + var(--px) * -16px) calc(-50% + var(--py) * -16px);
+}
+
+.stage-rings span {
+  position: absolute;
+  border: 1px solid oklch(100% 0 0 / 0.09);
+  border-radius: 50%;
+}
+
+.stage-rings span:nth-child(1) { inset: 22%; }
+.stage-rings span:nth-child(2) { inset: 11%; border-style: dashed; border-color: oklch(100% 0 0 / 0.08); }
+.stage-rings span:nth-child(3) { inset: 0; border-color: oklch(100% 0 0 / 0.05); }
+
+/* The arch: a semicircle over a soft-cornered base, echoed by a marigold outline */
+.stage-arch {
+  --arch: 50% 50% 28px 28px / 40% 40% 28px 28px;
+  position: absolute;
+  top: 3%;
+  right: 4%;
+  width: 76%;
+  aspect-ratio: 4 / 5;
+  translate: calc(var(--px) * 8px) calc(var(--py) * 8px);
+}
+
+.stage-arch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  translate: -18px 18px;
+  border: 1.5px solid color-mix(in oklab, var(--accent) 60%, transparent);
+  border-radius: var(--arch);
+}
+
+.stage-arch img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 84% 30%;
+  border-radius: var(--arch);
+  box-shadow: 0 50px 90px -40px oklch(0% 0 0 / 0.75);
+}
+
+/* Floating cards: always light, so they read the same in both themes */
+.float {
+  --ink: oklch(22% 0.055 272);
+  --ink-2: oklch(38% 0.03 272);
+  --ink-3: oklch(50% 0.022 272);
+  --line: oklch(92% 0.008 270);
+  --slate-100: oklch(94% 0.008 270);
+  --leaf: oklch(52% 0.13 160);
+  position: absolute;
+  z-index: 2;
+  border-radius: 18px;
+  background: oklch(100% 0 0);
+  color: var(--ink);
+  box-shadow: 0 30px 60px -24px oklch(8% 0.05 280 / 0.65), 0 2px 8px -2px oklch(8% 0.05 280 / 0.2);
+}
+
+.float-label { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+
+.float-trust {
+  top: 8%;
+  right: -3%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px 10px 10px;
+  translate: calc(var(--px) * 22px) calc(var(--py) * 22px);
+}
+
+.float-ring { --size: 54px; }
+
+.float-verdict {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--leaf);
+}
+
+.float-fund {
+  left: -7%;
+  bottom: 13%;
+  display: grid;
+  gap: 12px;
+  width: min(300px, 64%);
+  padding: 16px;
+  translate: calc(var(--px) * 16px) calc(var(--py) * 16px);
+}
+
+.fund-top {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.fund-top img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.fund-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.fund-place,
+.paid-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fund-place { margin-top: 2px; font-size: 12.5px; color: var(--ink-3); }
+
+.fund-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--slate-100);
+}
+
+.fund-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, oklch(56% 0.13 165), oklch(66% 0.15 150));
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+}
+
+.fund-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.fund-foot strong { font-size: 15px; font-weight: 750; color: var(--ink); }
+.fund-donors { white-space: nowrap; }
+
+.float-paid {
+  right: -5%;
+  bottom: 2%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 62%;
+  padding: 10px 18px 10px 10px;
+  translate: calc(var(--px) * 28px) calc(var(--py) * 28px);
+}
+
+.paid-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: oklch(94.5% 0.04 162);
+  color: var(--leaf);
+}
+
+.float-paid > div { min-width: 0; }
+.paid-name { font-size: 14.5px; font-weight: 700; }
+
+/* ── The ledger line along the hero's foot ── */
+
+.hero-ledger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: clamp(36px, 4.5vw, 56px);
+  border-top: 1px solid var(--glass-line);
+}
+
+.ledger-item {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 22px 24px 2px;
+}
+
+.ledger-item:first-child { padding-left: 0; }
+.ledger-item + .ledger-item { border-left: 1px solid var(--glass-line); }
+
+.ledger-item dd {
+  font-size: clamp(1.75rem, 2.6vw, 2.375rem);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-night);
+}
+
+.ledger-item dt { font-size: 14px; color: var(--on-night-2); }
+.ledger-pending { color: oklch(100% 0 0 / 0.3); }
+
+/* ═══ Shared section furniture ═══ */
+
+.section-block { padding-block: clamp(80px, 9vw, 128px); }
+
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  margin-bottom: clamp(32px, 4vw, 56px);
+}
+
+.block-title { display: grid; justify-items: start; gap: 14px; max-width: 44rem; }
+
+.block-head--center {
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.block-head--center .h-section { max-width: 18ch; }
+
+.block-aside {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 24rem;
+  font-size: 17px;
+  color: var(--ink-2);
+}
+
+.h-section {
+  font-size: clamp(2.125rem, 4vw, 3.375rem);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.block-lede {
+  max-width: 36em;
+  font-size: clamp(1.0625rem, 1.2vw, 1.1875rem);
+  color: var(--ink-2);
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--primary);
+}
+
+.field .kicker { color: var(--accent); }
+
+.kicker-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 24%, transparent);
+}
+
+.kicker-dot--live {
+  background: var(--leaf);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--leaf) 20%, transparent);
+}
+
+/* ═══ Live fundraisers ═══ */
+
+.live-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  align-items: stretch;
+}
+
+.live-skel { min-height: 440px; border-radius: var(--radius-xl); }
+
+.live-next {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  min-height: 420px;
+  padding: 36px 32px;
+  border: 1.5px dashed color-mix(in oklab, var(--accent) 55%, var(--line));
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse 90% 60% at 100% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+    var(--paper-2);
+  transition: border-color 0.25s ease, transform 0.35s var(--ease-out);
+}
+
+.live-next:hover { border-color: var(--accent); transform: translateY(-4px); }
+
+.live-next-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: transform 0.4s var(--ease-spring);
+}
+
+.live-next:hover .live-next-icon { transform: rotate(90deg); }
+.live-next-title { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); }
+.live-next-text { max-width: 30ch; font-size: 15px; color: var(--ink-2); }
+
+.live-next-steps {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-block: 6px 4px;
+  list-style: none;
+  counter-reset: step;
+}
+
+.live-next-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  counter-increment: step;
+}
+
+.live-next-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.live-next-link {
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+.live-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 18px;
+  color: var(--ink-2);
+}
+
+/* ═══ Causes (the mosaic itself is CauseMosaicComponent) ═══ */
+
+.causes { padding-top: 0; }
+
+/* ═══ Follow one rupee ═══ */
+
+.trail {
+  background:
+    radial-gradient(ellipse 50% 60% at 0% 0%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 70%),
+    var(--paper-2);
+  border-block: 1px solid var(--line-2);
+}
+
+.trail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  list-style: none;
+}
+
+.trail-card {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: 28px;
+  box-shadow: 0 24px 48px -36px color-mix(in oklab, var(--shadow-tint) 40%, transparent);
+}
+
+/* The light steps; the first step is a .field, so it keeps the night band's own background */
+.trail-card:not(.field) {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.trail-card--audit {
+  --leaf: oklch(78% 0.15 160);
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 64px);
+  overflow: clip;
+}
+
+.trail-text {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.trail-num {
+  padding: 3px 11px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+  color: var(--accent-ink);
+  font-size: 13.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.field .trail-num { color: var(--accent); }
+
+.trail-card h3 {
+  font-size: clamp(1.375rem, 2.1vw, 1.875rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.trail-text p { max-width: 42ch; font-size: 16px; color: var(--ink-2); }
+
+.trail-audit {
+  --paper-2: oklch(100% 0 0 / 0.05);
+  border: 1px solid var(--glass-line, oklch(100% 0 0 / 0.12));
+  border-radius: var(--radius-xl);
+}
+
+.mini {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  background: var(--paper-2);
+}
+
+.mini figcaption { font-size: 13px; color: var(--ink-3); }
+
+.mini-amounts { display: flex; gap: 8px; }
+
+.mini-amounts span {
+  flex: 1;
+  padding: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.mini-amounts .is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+
+.mini-lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 9px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14.5px;
+}
+
+.mini-lines dt { color: var(--ink-3); }
+.mini-lines dd { margin: 0; font-weight: 700; color: var(--ink); }
+.mini-lines .is-good { color: var(--leaf); }
+
+.settle-route {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+}
+
+.settle-route::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: 16.6%;
+  right: 16.6%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--leaf));
+}
+
+.settle-route li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.route-dot {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.settle-route .is-end { color: var(--leaf); }
+.is-end .route-dot { border-color: var(--leaf); background: var(--leaf); color: var(--on-leaf); }
+
+.settle-note { font-size: 14.5px; color: var(--ink-2); }
+
+.settle-update {
+  padding: 10px 14px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+
+.settle-update strong { display: block; font-size: 12.5px; color: var(--ink-3); }
+
+/* ═══ On the record (the slip itself is LedgerSlipComponent) ═══ */
+
+.pulse-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(40px, 6vw, 96px);
+}
+
+.pulse-copy { display: grid; gap: 36px; }
+
+.update-card {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 24px 48px -32px color-mix(in oklab, var(--shadow-tint) 50%, transparent);
+}
+
+.update-img {
+  width: 120px;
+  height: 100%;
+  min-height: 120px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.update-body { display: grid; align-content: start; justify-items: start; gap: 6px; }
+
+.update-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.update-badge {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--leaf-soft);
+  color: var(--leaf);
+  font-weight: 700;
+}
+
+.update-title { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.update-text { font-size: 14.5px; color: var(--ink-2); }
+
+/* ═══ Why: the word seva and what it means, the statement, and the mark cast in marigold metal ═══ */
+
+.why {
+  padding-block: clamp(96px, 11vw, 160px);
+  overflow: clip;
+}
+
+/* The word the name comes from, with its meaning beside it, like a dictionary entry */
+.why-define {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  max-width: 36rem;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--on-night-2);
+}
+
+.why-seva {
+  font-family: var(--font-devanagari);
+  font-size: clamp(2.5rem, 4vw, 3.25rem);
+  line-height: 1;
+  color: var(--accent);
+}
+
+.why-define em { font-style: italic; font-weight: 650; color: var(--on-night); }
+.why-define span:last-child { flex: 1 1 16rem; }
+
+.why-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: clamp(40px, 6vw, 96px);
+}
+
+.why-copy { display: grid; justify-items: start; gap: 22px; }
+
+.why-statement {
+  font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--on-night);
+}
+
+.why-coda { font-size: 18px; color: var(--on-night-2); }
+
+.why-emblem {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 440px);
+  aspect-ratio: 1;
+}
+
+.why-metal { width: 100%; height: 100%; }
+
+.why-ring {
+  position: absolute;
+  inset: -6%;
+  border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+  border-radius: 50%;
+}
+
+.why-ring::after {
+  content: '';
+  position: absolute;
+  top: 13%;
+  right: 12%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 28px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+
+/* ═══ Responsive ═══ */
+
+@media (max-width: 1080px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-copy { max-width: 640px; }
+  .hero-stage { justify-self: center; width: min(100%, 500px); margin-top: 8px; }
+
+  .hero-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ledger-item:nth-child(3) { padding-left: 0; border-left: 0; }
+  .ledger-item:nth-child(n + 3) { border-top: 1px solid var(--glass-line); }
+
+  .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .trail-card--audit { grid-template-columns: minmax(0, 1fr); }
+
+  .pulse-grid,
+  .why-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .why-emblem { width: min(70%, 360px); }
+}
+
+@media (max-width: 760px) {
+  .trail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .hero-actions .btn { flex: 1 1 100%; }
+  .hero-stage { aspect-ratio: 54 / 64; }
+  .stage-arch { width: 80%; right: 2%; }
+  .stage-arch::before { translate: -10px 10px; }
+  .float-trust { top: 4%; right: -1%; padding: 8px 14px 8px 8px; }
+  .float-ring { --size: 44px; }
+  .float-fund { left: -2%; bottom: 16%; width: 232px; padding: 12px; gap: 10px; }
+  .fund-top { grid-template-columns: 40px minmax(0, 1fr); }
+  .fund-top img { width: 40px; height: 40px; border-radius: 10px; }
+  .fund-title { font-size: 13.5px; }
+  .fund-foot { font-size: 12.5px; }
+  .fund-donors { display: none; }
+  .float-paid { right: -1%; bottom: 1%; padding: 8px 14px 8px 8px; }
+  .paid-icon { width: 34px; height: 34px; }
+
+  .ledger-item { padding: 18px 14px 2px; }
+  .ledger-item:nth-child(odd) { padding-left: 0; }
+
+  .live-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .update-card { grid-template-columns: minmax(0, 1fr); }
+  .update-img { width: 100%; min-height: 0; aspect-ratio: 16 / 9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-next,
+  .live-next-icon { transition: none; }
+}
