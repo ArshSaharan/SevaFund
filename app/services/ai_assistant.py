@@ -37,7 +37,7 @@ class AIAssistantService:
                 if llm_response:
                     return llm_response
             except Exception as e:
-                logger.warning(f"Gemini API story enhancer failed, using the local template: {e}")
+                logger.warning("Gemini API story enhancer failed, using the local template: %s", type(e).__name__)
 
         # Local template
         return self._enhance_with_local_templates(

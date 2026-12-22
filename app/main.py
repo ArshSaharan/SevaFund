@@ -1,10 +1,12 @@
 import os
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.cors import allowed_origins
 from app.database import engine, Base
+from app.errors import validation_error
 from app.routers import (
     auth_router,
     campaigns_router,
@@ -39,6 +41,8 @@ Production-ready backend platform mirroring leading Indian crowdfunding architec
     docs_url="/docs",
     redoc_url="/redoc"
 )
+
+app.add_exception_handler(RequestValidationError, validation_error)
 
 # Only the listed websites may call the API from a browser. Sign-in uses the Authorization header, never cookies, so
 # browsers are not allowed to send credentials of their own.
