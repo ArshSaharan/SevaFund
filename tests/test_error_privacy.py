@@ -4,8 +4,8 @@ import secrets
 
 import pytest
 from sqlalchemy.exc import IntegrityError
+from routes import all_routes
 
-from app.main import app
 
 SECRET = "Synthetic-Passw0rd-7731"
 SHORT = "q7Zx"                                  # too short to be accepted, unique enough to search for
@@ -60,8 +60,8 @@ def test_an_error_still_says_which_field_is_wrong_and_why(client):
 def test_every_route_leaves_the_sent_value_out_of_its_validation_errors(client, make_user):
     _, admin = make_user("ADMIN")
     checked = 0
-    for route in app.routes:
-        for method in getattr(route, "methods", None) or ():
+    for route in all_routes():
+        for method in route.methods:
             if not route.path.startswith("/api") or method not in ("GET", "POST", "PUT"):
                 continue
             path = route.path

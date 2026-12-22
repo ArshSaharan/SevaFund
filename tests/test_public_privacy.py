@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from app.main import app
 from app.models.campaign import Campaign
 from app.models.donation import Donation
 from app.models.payout import PayoutRequest
+from routes import all_routes
 
 UHID, POSTCODE = "UHID-SYNTH-7731", "400099"
 DOC_TITLE, DOC_TEXT = "synthetic-aadhaar-scan", "Aadhaar 2999 8888 7777 of Testpatient, chemotherapy estimate total 400000"
@@ -98,7 +98,7 @@ def test_every_public_route_that_returns_data_is_covered():
     def signed_in(dependant):
         names = {getattr(d.call, "__name__", "") for d in dependant.dependencies}
         return "get_current_user" in names or any(signed_in(d) for d in dependant.dependencies)
-    public = {r.path for r in app.routes if hasattr(r, "dependant") and "GET" in r.methods and not signed_in(r.dependant)}
+    public = {r.path for r in all_routes() if hasattr(r, "dependant") and "GET" in r.methods and not signed_in(r.dependant)}
     assert public == {
         "/api/campaigns", "/api/campaigns/{campaign_id}", "/api/campaigns/{campaign_id}/audit",
         "/api/campaigns/{campaign_id}/donations", "/api/campaigns/{campaign_id}/updates",

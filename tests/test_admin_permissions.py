@@ -5,13 +5,13 @@ import jwt
 import pytest
 
 from app.clock import utcnow
-from app.main import app
 from app.services.auth_dependencies import require_admin
+from routes import all_routes
 
 ADMIN_ROUTES = sorted(
     (method, route.path)
-    for route in app.routes
-    if getattr(route, "path", "").startswith("/api/admin") or getattr(route, "path", "") == "/api/auth/promote-admin"
+    for route in all_routes()
+    if route.path.startswith("/api/admin") or route.path == "/api/auth/promote-admin"
     for method in route.methods
 )
 
@@ -40,7 +40,7 @@ def test_admin_routes_require_an_administrator(client, make_user, method, path):
 
 @pytest.mark.parametrize("method,path", ADMIN_ROUTES)
 def test_admin_routes_declare_the_admin_dependency(method, path):
-    route = next(r for r in app.routes if getattr(r, "path", "") == path and method in r.methods)
+    route = next(r for r in all_routes() if r.path == path and method in r.methods)
     assert require_admin in {d.call for d in route.dependant.dependencies}
 
 
