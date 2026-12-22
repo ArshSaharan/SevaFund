@@ -23,7 +23,8 @@ import { ThemeService } from './services/theme.service';
   styles: [`
     .main-content {
       display: block;
-      min-height: 70vh;
+      /* A full screen even while a page is loading, so the footer never shows first and then jumps */
+      min-height: 100vh;
       outline: none;
     }
   `],
