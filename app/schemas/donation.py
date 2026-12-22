@@ -1,10 +1,13 @@
 import datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+from pydantic_core import PydanticKnownError
+
+from app.schemas.money import MAX_RUPEES, Rupees, RupeesOrZero
 
 class DonationCreate(BaseModel):
-    amount: float = Field(..., gt=0, description="Donation amount in Indian Rupees (INR - ₹)")
-    tip_amount: float = Field(default=0.0, ge=0, description="Optional voluntary platform tip")
+    amount: Rupees = Field(..., description="Donation amount in Indian Rupees (INR - ₹)")
+    tip_amount: RupeesOrZero = Field(default=0.0, description="Optional voluntary platform tip")
     donor_name: Optional[str] = "Kind Supporter"
     donor_email: Optional[str] = None
     donor_phone: Optional[str] = Field(None, description="10-digit Indian mobile number")
@@ -19,9 +22,16 @@ class DonationCreate(BaseModel):
 
 class CreateGatewayOrderRequest(BaseModel):
     campaign_id: int
-    amount: float = Field(..., gt=0)
-    tip_amount: float = Field(default=0.0, ge=0)
+    amount: Rupees
+    tip_amount: RupeesOrZero = 0.0
     currency: str = "INR"
+
+    @model_validator(mode="after")
+    def total_in_range(self):
+        # A webhook records the paid total as one amount, so the total has to be an acceptable amount as well.
+        if self.amount + self.tip_amount > MAX_RUPEES:
+            raise PydanticKnownError("less_than_equal", {"le": MAX_RUPEES})
+        return self
 
 class CreateGatewayOrderResponse(BaseModel):
     order_id: str

@@ -2,6 +2,7 @@ import datetime
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field, ConfigDict
 from app.schemas.ai import VerificationResult
+from app.schemas.money import Rupees
 
 class ProofDocumentSchema(BaseModel):
     doc_type: str = Field(..., description="HOSPITAL_ESTIMATE, DISCHARGE_SUMMARY, AYUSHMAN_CARD, AADHAAR, PAN, FEE_STRUCTURE")
@@ -14,7 +15,7 @@ class CampaignCreate(BaseModel):
     subtitle: Optional[str] = None
     category: str = Field(..., description="MEDICAL, EMERGENCY, EDUCATION, COMMUNITY, MEMORIAL, ANIMALS, OTHER")
     story: str = Field(..., min_length=20)
-    goal_amount: float = Field(..., gt=0, description="Target funding amount in Indian Rupees (INR - ₹)")
+    goal_amount: Rupees = Field(..., description="Target funding amount in Indian Rupees (INR - ₹)")
     cover_image_url: Optional[str] = None
     country: str = "IN"
     state: Optional[str] = None
@@ -34,7 +35,7 @@ class CampaignUpdateSchema(BaseModel):
     title: Optional[str] = None
     subtitle: Optional[str] = None
     story: Optional[str] = None
-    goal_amount: Optional[float] = None
+    goal_amount: Rupees = None          # may be left out, but not emptied
     cover_image_url: Optional[str] = None
     hospital_name: Optional[str] = None
     hospital_patient_uhid: Optional[str] = None
