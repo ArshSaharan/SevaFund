@@ -1,6 +1,6 @@
 # SevaFund India - AI-Verified Crowdfunding Platform
 
-SevaFund India is a full-stack crowdfunding platform built specifically for the Indian healthcare and social cause ecosystem. It combines a FastAPI backend with an Angular 18 frontend, featuring an automated AI trust and authenticity verification pipeline, Razorpay payment processing with automated Section 80G tax receipts, Indian mobile SMS OTP authentication via Fast2SMS, Google OAuth 2.0 single sign-on, and an administrative ledger.
+SevaFund India is a full-stack crowdfunding platform built specifically for the Indian healthcare and social cause ecosystem. It combines a FastAPI backend with an Angular 22 frontend, featuring an automated AI trust and authenticity verification pipeline, Razorpay payment processing with automated Section 80G tax receipts, Indian mobile SMS OTP authentication via Fast2SMS, Google OAuth 2.0 single sign-on, and an administrative ledger.
 
 ---
 
@@ -47,12 +47,12 @@ SevaFund addresses critical challenges unique to Indian crowdfunding:
 
 ## Tech Stack
 
-- **Backend**: Python 3.9+, FastAPI, SQLAlchemy, Pydantic v2, Uvicorn
-- **Frontend**: Angular 18 (Standalone Components, Signals), TypeScript, Tailwind CSS
-- **Database**: SQLite (default for development), fully compatible with PostgreSQL
+- **Backend**: Python 3.14, FastAPI, SQLAlchemy, Pydantic v2, Uvicorn
+- **Frontend**: Angular 22 (Standalone Components, Signals), TypeScript 6, plain CSS
+- **Database**: SQLite. PostgreSQL should work through SQLAlchemy, but needs its driver in `requirements.in` and has never been tested
 - **AI Engine**: Google Gemini 2.5 Flash API (with rule-based heuristic fallback)
 - **SMS Gateway**: Fast2SMS API (Indian telecom routing)
-- **Payment Processing**: Razorpay Python SDK and Razorpay Checkout.js
+- **Payment Processing**: Razorpay's API and Checkout.js
 - **Authentication**: Google OAuth 2.0 (GIS) and JWT with bcrypt password hashing
 
 ---
@@ -85,16 +85,16 @@ crowdfunding/
 |-- frontend/
 |   |-- src/
 |   |   |-- app/
-|   |   |   |-- animation/     # GSAP setup + scroll directives (reveal, split text, scrub text, count-up, parallax)
-|   |   |   |-- components/    # Navbar, footer, campaign card, marquee, next-chapter link
-|   |   |   |-- pages/         # Routed views: home, campaigns, campaign detail, how-it-works, trust, about, create, admin
-|   |   |   `-- services/      # Angular services: auth, campaigns, donations, theme, smooth scroll (Lenis)
+|   |   |   |-- components/    # Shared: header, dialog, icon, amount field, footer, logo, campaign row, fee table, route progress
+|   |   |   |-- pages/         # Routed views, one folder each; the larger ones are split into components beside the page
+|   |   |   `-- services/      # Angular services: auth, campaigns, donations, checkout, saved drafts, theme, scrolling
 |   |   |-- index.html         # Fonts, theme bootstrap (no flash), Razorpay and Google GIS scripts
-|   |   `-- styles.css         # Design tokens (light/dark "Saffron & Paper" theme) and base styles
+|   |   `-- styles.css         # Design tokens (light and dark) and base styles
 |   |-- package.json
 |   `-- angular.json
 |-- tests/                     # Pytest automated test suite (17 tests)
-|-- requirements.txt           # Python dependencies
+|-- requirements.in            # Python packages the app uses; requirements.txt is the full list with checksums
+|-- requirements-dev.in        # The same, plus what the tests need
 |-- seed_data.py               # Database seeder with realistic Indian campaigns
 |-- run.py                     # Backend development launcher
 |-- .env.example               # Template environment configuration
@@ -107,8 +107,8 @@ crowdfunding/
 
 ### Prerequisites
 
-- Python 3.9 or higher
-- Node.js 18 or higher and npm
+- Python 3.14 (`.python-version`)
+- Node.js 24 LTS (24.15 or newer) and npm (`.nvmrc`)
 - Git
 
 ### 1. Clone the Repository
@@ -140,11 +140,11 @@ Configure the following variables in `.env`:
 
 ```bash
 # Create and activate virtual environment
-python3 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 
 # Install dependencies
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # Seed sample Indian campaigns and test users
 python seed_data.py
@@ -162,14 +162,27 @@ In a separate terminal:
 ```bash
 cd frontend
 
-# Install Node dependencies
-npm install
+# Install exactly the packages of the lockfile
+npm ci
 
 # Start Angular development server
 npm start
 ```
 
 The frontend application runs at `http://localhost:4200`.
+
+#### Frontend configuration
+
+The API address is the only setting. It lives in `frontend/src/environments/`, and `angular.json` picks the file:
+
+| File | Used by | `apiUrl` |
+|---|---|---|
+| `environment.development.ts` | `npm start` | `http://localhost:8000/api` |
+| `environment.ts` | `npm run build` and the tests | `/api`, on the same domain as the site |
+
+If the API will live on another domain, put its full address in `environment.ts`. These files are compiled into the public site, so never put a secret in them; secrets belong in the backend's `.env`.
+
+The production host must answer unknown addresses with `index.html`, so that links such as `/campaigns/1` open directly. The app then shows its own 404 page for addresses that don't exist.
 
 ---
 
@@ -210,15 +223,42 @@ Running `python seed_data.py` populates the database with realistic campaigns an
 
 ---
 
-## Running Automated Tests
+## Linting and Tests
 
-The backend includes a comprehensive pytest suite covering authentication, AI verification scoring, campaign lifecycles, Razorpay order processing, and admin ledger permissions:
+Run these before opening a pull request. CI runs the same commands.
 
-```bash
-PYTHONPATH=. pytest tests/
-```
+| Check | Where | Command |
+|---|---|---|
+| Lint (TypeScript and templates) | `frontend/` | `npm run lint` (`npm run lint:fix` fixes what it can) |
+| Frontend tests, once | `frontend/` | `npm run test:ci` |
+| Frontend tests, on every save | `frontend/` | `npm test` |
+| Production build | `frontend/` | `npm run build` |
+| Backend tests | project root | `python -m pytest` |
 
-All 17 tests validate business rules, 80G receipt number formats, fee calculations, and permission gates.
+- **Lint** uses the recommended TypeScript, Angular and template-accessibility rules (`frontend/eslint.config.js`). Any problem fails it. `angular-eslint` must stay on the same major version as Angular, and ESLint on version 9 while Angular is on 18.
+- **Frontend tests** need Google Chrome. If it isn't found, set `CHROME_BIN` to its path.
+- **Backend tests** use their own database and signing key, and block calls to Razorpay, SMS providers and Gemini. `test_preflight_passes_without_network` fails while anything under `app/` is uncommitted; commit first.
+
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on every pull request, on every push to `main`, and by hand from the **Actions** tab. Two jobs run side by side, **Frontend** (lint, tests, production build) and **Backend** (tests), and **CI passed** succeeds only if both do. It uses no secrets and never deploys or publishes anything.
+
+To stop a pull request from being merged while a check fails, turn this on once in GitHub: **Settings > Branches > Add rule** for `main`, tick **Require status checks to pass before merging**, and choose **CI passed**.
+
+## Errors and Access in the Frontend
+
+- **Errors.** Pages show failed requests with `apiErrorMessage()` from `src/app/errors/api-error.ts`. It turns validation errors into sentences and never shows what a failing server said. `error.interceptor.ts` signs a visitor out when the server stops accepting their token.
+- **Moderation.** `admin.guard.ts` asks the server who is signed in before `/admin` opens; anyone else gets the moderator sign-in. The guard only decides what to show. The API checks the administrator role itself on every admin request, and `tests/test_admin_permissions.py` covers every admin route.
+
+## Larger Pages and Saved Drafts
+
+- **Pages in parts.** The fundraiser, create and moderation pages each load their data and lay out components from their own folder. State that must survive a change of part or tab lives in a service the page provides: `create-form.service.ts`, `moderation-queue.service.ts` and `donations-ledger.service.ts`.
+- **Donations.** `donation-checkout.service.ts` runs a donation from order to recorded receipt, and finishes even if the donor leaves the page. It never decides that a payment is good; the server does.
+- **Saved drafts.** `draft-save.service.ts` keeps a few answers of a signed-in person's unsent fundraiser in `localStorage` for up to 14 days: the cause, who it is for, the amount, the closing date and the two tick boxes. Nothing a person writes is ever stored, because any text can describe someone's health and filtering can't make it safe. If you add a field, it must not be free text; update the notice in `create-form.service.ts` and the "On your device" part of the privacy page to match.
+- **Signing out** (`AuthService.logout`) deletes the person's draft and empties an open form, in every tab. When the server ends a session (`endSession`), the form stays on screen for the same person only, so a long story isn't lost to an expired token.
+- **Donations search.** `donations-ledger.service.ts` sends one request after a pause in the typing, and each new search cancels the one before.
+- **Keyboard and screen readers.** `app-dialog` keeps the focus inside and gives it back. Put `appKeepFocus` on a button that is disabled while it works. Text that lights up as the page scrolls must stay readable before it does (at least 3:1 for large text, 4.5:1 for the rest).
+- **Tests.** Page tests use what a visitor sees, through the helpers in `src/testing/page.ts`, so they keep working when the code behind a page moves.
 
 ---
 
@@ -261,5 +301,20 @@ All 17 tests validate business rules, 80G receipt number formats, fee calculatio
 - **Duplicates.** Each order and each payment is recorded once; duplicates get HTTP 409, or `duplicate` for webhooks.
 - **Webhooks.** They require `RAZORPAY_WEBHOOK_SECRET` and a valid `X-Razorpay-Signature`.
 - **Tests.** They pay through an isolated fake gateway. They never contact Razorpay or an SMS provider, and they never see credentials from `.env`.
-- Admin endpoints require JWT tokens with the administrator role.
+- Admin endpoints require a JWT signed by this server, and the account must have the administrator role in the database.
+- **Publishing.** Only an administrator's decision publishes or rejects a fundraiser. The automatic check only advises. If the organiser changes a published fundraiser, it goes back to the moderators. Payments can only be started for a published one.
+- **Public responses** use their own schemas (`PublicCampaignResponse`, `PublicAuditResponse`, `PublicDonationResponse`), which list every field on purpose. Add a field there only if anyone may read it, and add new public routes to `tests/test_public_privacy.py`.
+- **Unapproved fundraisers** can be opened only by their organiser and by moderators (`app/services/campaign_access.py`). Anyone else gets the same "not found" answer as for a number that doesn't exist. Use `visible_campaign` in any new public route about one fundraiser.
+- **Errors and logs** never repeat submitted values. Validation errors name the field and the rule (`app/errors.py`), and database errors are logged without the row.
+- **Amounts** in requests use the types in `app/schemas/money.py`: at least ₹1, at most ₹100 crore, rounded to the paisa.
+- **Uploaded documents** are named after their owner, and a request may only use its sender's own (`app/services/document_access.py`). An account can hold 100 documents and 200 MB. `python clean_uploads.py` lists files that no fundraiser uses, and deletes them only with `--delete` (`docs/document_storage.md`).
+- **Reading documents.** Never open an uploaded PDF inside a request: `app/services/pdf_check.py` does it in a separate process with a time limit, and `run_check` (`app/services/automatic_check.py`) keeps the automatic check away from other visitors.
+- **Signing key.** The app refuses to start without a private `SECRET_KEY` of at least 32 characters. Changing it signs everyone out.
+- **Other websites.** `CORS_ALLOWED_ORIGINS` lists the sites on another domain that may call the API, for example `https://www.example.org`. Unset means none, which is right when the site and the API share a domain. Wildcards stop the app from starting. `python run.py` allows `http://localhost:4200` by itself; it is for development only.
+- **Sign-in.** Tokens last 7 days, or 12 hours for moderators. Signing out removes them from the browser but does not cancel them on the server. When Google confirms an email address that was only typed in at registration, the old password and its sessions stop working. `docs/sessions_and_account_recovery.md` describes the limits, and `docs/authentication_roadmap.md` what comes next.
+- **Rate limits** (`app/services/rate_limit.py`) cover failed sign-ins, registration, SMS codes, the automatic check, the writing tool, new fundraisers, uploads and payment orders. They end by themselves and are counted in memory, so each server process has its own count and a restart clears it.
+- **Real servers.** `docs/production_deployment.md` has the settings, the start command, the proxy's headers, the limits and a checklist. Never use `run.py` there. Without `APP_ENV=development` the app counts as a real server: it refuses to start with unsafe settings (`app/deployment.py`) and hides `/docs`.
+- **Content-Security-Policy.** `npm run build` writes it into the page (`frontend/tools/content-security-policy.mjs`). `npm start` has none, so try any new outside service, script or font with a production build.
+- **Request sizes** are capped at 2 MB, and 21 MB for a document (`app/body_limit.py`).
+- **The access log** replaces search words and receipt references with `[hidden]` (`app/access_log.py`). A new query parameter is hidden until it is listed there.
 - Donor PAN numbers are secured and visible exclusively to authorized administrators for 80G statutory reporting.

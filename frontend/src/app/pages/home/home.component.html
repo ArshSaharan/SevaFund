@@ -1,205 +1,172 @@
-<!-- ═══════════════════════════ HERO ═══════════════════════════ -->
-<section class="hero" #hero aria-labelledby="hero-title">
-  <div class="hero-bg" aria-hidden="true">
-    <span class="blob blob-a"><span class="blob-glow ambient-drift"></span></span>
-    <span class="blob blob-b"><span class="blob-glow ambient-drift-slow"></span></span>
-  </div>
-
-  <div class="container hero-grid">
-    <div class="hero-copy">
-      <p class="eyebrow no-rule hero-eyebrow">
-        <span class="live-dot" aria-hidden="true"></span>
-        AI-verified medical crowdfunding · 0% platform fee
-      </p>
-
-      <h1 id="hero-title" class="display-xl hero-title" appSplit="words" [splitOnLoad]="true" [splitDelay]="0.2">
-        Every rupee, <em>accounted&nbsp;for.</em>
-      </h1>
-
-      <p class="lede hero-lede">
-        SevaFund checks hospital estimates and treatment costs before a fundraiser goes live —
-        then settles funds directly with the hospital. Give knowing exactly where it goes.
-      </p>
-
-      <div class="hero-actions">
-        <a routerLink="/campaigns" class="btn btn-primary btn-lg" appMagnetic>
-          Explore verified causes
-          <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
-          </svg>
-        </a>
-        <a routerLink="/how-it-works" class="btn btn-outline btn-lg" appMagnetic>See how it works</a>
-      </div>
-    </div>
-
-    <div class="hero-visual">
-      <div class="receipt-wrap">
-        <div
-          class="receipt"
-          appTilt
-          [tiltMax]="6"
-          role="img"
-          aria-label="Example verification report: heart surgery request of ₹3,20,000 with all four checks passed, a trust score of 94 and a Verified stamp."
-        >
-          <div class="receipt-top">
-            <span>Verification report</span>
-            <span class="receipt-tag">Example</span>
-          </div>
-          <p class="receipt-title">Heart surgery for a 7-year-old</p>
-          <p class="receipt-meta">Pune · Hospital estimate on letterhead</p>
-
-          <div class="receipt-amount">
-            <span>Requested</span>
-            <strong>₹3,20,000</strong>
-          </div>
-
-          <ul class="receipt-checks">
-            <li>Cost within hospital benchmark</li>
-            <li>Hospital, doctor &amp; UHID named</li>
-            <li>No red-flag language</li>
-            <li>2 supporting documents</li>
-          </ul>
-
-          <div class="receipt-score">
-            <span>Trust score</span>
-            <span class="score-track"><span class="score-fill"></span></span>
-            <strong class="score-num">94</strong>
-          </div>
-
-          <span class="stamp">Verified</span>
+<div class="night opening">
+  <section class="hero" #hero aria-labelledby="hero-title">
+    <app-guilloche [weave]="3" [at]="0.7" [spread]="0.46"></app-guilloche>
+    <div class="container hero-grid">
+      <div class="hero-words">
+        <h1 id="hero-title" appSplit>Raise money for a hospital bill, or help pay one</h1>
+        <p class="lede" appReveal [revealDelay]="0.35">
+          Each fundraiser on SevaFund says who the money is for, where they are being treated and what it will pay for.
+          A moderator approves it before it is listed here.
+        </p>
+        <div class="actions" appReveal [revealDelay]="0.45">
+          <a routerLink="/campaigns" class="btn btn-lg btn-primary">See open fundraisers
+            <app-icon name="arrow" class="arrow"></app-icon>
+          </a>
+          <a routerLink="/create" class="btn btn-lg btn-outline">Start a fundraiser</a>
         </div>
+        <p class="aside" appReveal [revealDelay]="0.55">
+          SevaFund charges no fee. Razorpay, which processes the payments, takes 2% plus GST.
+          <a routerLink="/how-it-works" fragment="fees" class="text-link">See the fees</a>
+        </p>
       </div>
 
-      <span class="float-chip chip-a" [appParallax]="-0.14" aria-hidden="true">
-        <span class="chip-dot"></span> 0% platform fee
-      </span>
-      <span class="float-chip chip-b" [appParallax]="0.12" aria-hidden="true">80G receipt issued ✓</span>
+      <div class="emblem" aria-hidden="true">
+        <app-liquid-mark></app-liquid-mark>
+        <div class="home-coin" #homeCoin><span class="disc"></span></div>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div class="scroll-cue" aria-hidden="true">
-    <span>Scroll to follow a rupee</span>
-    <span class="cue-line"></span>
-  </div>
-</section>
-
-<app-marquee [items]="trustPoints"></app-marquee>
-
-<!-- ═══════════════════════ WHY WE EXIST ═══════════════════════ -->
-<section class="section problem" aria-labelledby="problem-label">
-  <div class="container problem-inner">
-    <p id="problem-label" class="eyebrow" appReveal>Why SevaFund exists</p>
-    <p class="problem-text" appScrubText>
-      When a family is handed a hospital bill they can’t pay, strangers want to help.
-      But donors can’t easily tell real need from inflated costs — and once the money
-      moves, it’s hard to see where it went.
+  <section class="container statement" aria-label="Why SevaFund exists">
+    <p appScrubText>
+      When a family can’t pay a hospital bill, friends and strangers are often willing to help. What stops them is doubt.
+      Is the patient real? Is that what the treatment costs? Where will the money go?
     </p>
-    <p class="problem-coda" appReveal>
-      We built SevaFund to close that gap.
-      <a routerLink="/about" class="text-link">Read our story</a>
-    </p>
-  </div>
-</section>
+  </section>
 
-<!-- ═══════════════════ FOLLOW ONE RUPEE (pinned) ═══════════════════ -->
-<section class="journey" #journey aria-labelledby="journey-title">
-  <div class="container journey-head">
-    <p class="eyebrow">Follow one rupee</p>
-    <h2 id="journey-title" class="display-md" appSplit>
-      From your phone to the <em>hospital ledger.</em>
-    </h2>
-  </div>
+  <app-rupee-journey #journeyBox></app-rupee-journey>
+  <span class="disc traveller" #traveller aria-hidden="true"></span>
+</div>
 
-  <div class="journey-track" #track>
-    <article class="chapter" *ngFor="let c of chapters">
-      <div class="chapter-copy">
-        <span class="chapter-num" data-anim aria-hidden="true">{{ c.num }}</span>
-        <p class="chapter-kicker" data-anim>{{ c.kicker }}</p>
-        <h3 class="chapter-title" data-anim>{{ c.title }}</h3>
-        <p class="chapter-text" data-anim>{{ c.text }}</p>
-      </div>
-
-      <app-journey-visual class="chapter-visual" data-anim [kind]="c.visual" [auditRows]="auditRows"></app-journey-visual>
-    </article>
-  </div>
-
-  <div class="container journey-rail" aria-hidden="true">
-    <div class="rail">
-      <span class="rail-fill"></span>
-      <span class="rail-coin">₹</span>
-    </div>
-    <ol class="rail-labels">
-      <li class="rail-label" *ngFor="let c of chapters">{{ c.num }} · {{ c.kicker }}</li>
-    </ol>
-  </div>
-</section>
-
-<!-- ═══════════════════════ IMPACT BAND ═══════════════════════ -->
-<section class="impact" #impact aria-labelledby="impact-title">
-  <div class="impact-card">
-    <div class="container">
-      <p class="eyebrow">The story so far</p>
-      <h2 id="impact-title" class="display-md impact-title" appSplit>Small gifts, <em>adding up.</em></h2>
-
-      <dl class="stats">
-        <div class="stat">
-          <dt>Raised directly for patients</dt>
-          <dd><span [appCountUp]="2.4" [countDecimals]="1" countPrefix="₹" countSuffix="Cr+">₹2.4Cr+</span></dd>
-        </div>
-        <div class="stat">
-          <dt>Patients supported</dt>
-          <dd><span [appCountUp]="1200" countSuffix="+">1,200+</span></dd>
-        </div>
-        <div class="stat">
-          <dt>AI verification rate</dt>
-          <dd><span [appCountUp]="98.4" [countDecimals]="1" countSuffix="%">98.4%</span></dd>
-        </div>
-        <div class="stat">
-          <dt>Platform fee, always</dt>
-          <dd>0%</dd>
-        </div>
-      </dl>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════ FEATURED CAUSES ═══════════════════════ -->
-<section class="section featured" #featuredSection aria-labelledby="featured-title">
+<section class="section" aria-labelledby="open-title">
   <div class="container">
-    <div class="featured-head">
-      <div>
-        <p class="eyebrow">Live now</p>
-        <h2 id="featured-title" class="display-md" appSplit>Verified causes, <em>open for support.</em></h2>
-      </div>
-      <a routerLink="/campaigns" class="text-link">
-        See all causes
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-          <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
-        </svg>
-      </a>
+    <div class="head-row">
+      <h2 class="title" id="open-title" appSplit>Open fundraisers</h2>
+      @if (state() === 'ready') {
+        <a routerLink="/campaigns" class="text-link">
+          {{ total() === 1 ? 'See the full list' : 'See all ' + total() }}
+        </a>
+      }
     </div>
 
-    <div class="featured-grid" *ngIf="featuredState() === 'loading'" aria-busy="true">
-      <div class="skeleton featured-skel" *ngFor="let s of [1, 2, 3]"></div>
+    @if (state() === 'loading') {
+      <p class="muted">Loading fundraisers…</p>
+    }
+    @if (state() === 'empty') {
+      <p class="notice">
+        There are no open fundraisers right now. <a routerLink="/create" class="text-link">Start one</a>.
+      </p>
+    }
+    @if (state() === 'error') {
+      <p class="notice error" role="alert">
+        The fundraisers could not be loaded. Check your connection and reload the page.
+      </p>
+    }
+
+    <div class="stack">
+      @for (c of featured(); track c.id; let i = $index) {
+        <app-campaign-panel [campaign]="c" [style.--i]="i"></app-campaign-panel>
+      }
     </div>
-
-    <div class="featured-grid" *ngIf="featuredState() === 'ready'">
-      <app-campaign-card *ngFor="let c of featured()" [campaign]="c" class="featured-item"></app-campaign-card>
-
-      <!-- Fewer than three live causes: invite the next one instead of leaving a hole in the grid -->
-      <app-invite-card *ngIf="featured().length < 3" class="featured-item"></app-invite-card>
-    </div>
-
-    <p class="featured-empty" *ngIf="featuredState() === 'empty'">
-      New verified fundraisers are on their way.
-      <a routerLink="/create" class="text-link">Start one</a>
-    </p>
   </div>
 </section>
 
-<app-next-chapter
-  link="/how-it-works"
-  number="02"
-  title="How it works"
-  description="Six steps from a hospital estimate to a settled bill."
-></app-next-chapter>
+<app-check-story></app-check-story>
+
+<section class="section" aria-labelledby="limits-title">
+  <div class="container limits-grid">
+    <figure class="photo">
+      <div class="photo-frame" #photo>
+        <img src="/assets/photos/hospital-ward.jpg" alt="Three empty beds with monitors in a hospital ward" width="1000" height="667" loading="lazy" />
+      </div>
+      <figcaption>
+        A hospital ward in India. This is a library photo, not a SevaFund patient’s hospital.
+        Photo: <a class="text-link" href="https://unsplash.com/photos/hospital-room-with-three-beds-and-medical-equipment-cTH0dAHdqtQ" target="_blank" rel="noopener">Irshad Pathan, Unsplash</a>
+      </figcaption>
+    </figure>
+    <div>
+      <h2 class="title" id="limits-title" appSplit>What we can’t check</h2>
+      <ul class="limits" appReveal [revealEach]="0.09">
+        <li>A careful forgery could get past both the software and the moderator.</li>
+        <li>We don’t examine patients. A listing is not a medical opinion.</li>
+        <li>When a payout goes to the organiser’s own account, we can’t see how they spend it.</li>
+      </ul>
+      <p class="text" appReveal>Approval is a check, not a guarantee. Read the page and the updates before you decide.</p>
+    </div>
+  </div>
+</section>
+
+@if (gifts().length) {
+  <section class="section" aria-labelledby="gifts-title">
+    <div class="container">
+      <div class="head-row"><h2 class="title" id="gifts-title" appSplit>Latest donations</h2></div>
+      <div class="table-wrap">
+        <table class="table gifts">
+          <thead>
+            <tr><th scope="col">Donor</th><th scope="col">Fundraiser</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr>
+          </thead>
+          <tbody appReveal [revealEach]="0.06">
+            @for (g of gifts(); track g) {
+              <tr>
+                <td>{{ g.name }}</td>
+                <td class="to"><a [routerLink]="['/campaigns', g.campaignId]" class="text-link">{{ g.campaign }}</a></td>
+                <td class="date">{{ g.at | date: 'd MMM y' }}</td>
+                <td class="num">{{ rupees(g.amount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+}
+
+<section class="section" aria-labelledby="ask-title">
+  <div class="container ask-grid">
+    <h2 class="title" id="ask-title" appSplit>Before you give</h2>
+    <div class="faq" appReveal [revealEach]="0.07">
+      <details open>
+        <summary>Does approval mean a fundraiser is genuine?</summary>
+        <p>
+          It means a moderator read it and found nothing that should stop it. It is a check, not a guarantee. Open the
+          fundraiser, see which documents were supplied and read the updates before you decide.
+        </p>
+      </details>
+      <details>
+        <summary>Someone asked me to pay a UPI ID directly. Should I?</summary>
+        <p>
+          No. Donations on SevaFund only go through the Razorpay window that opens on this site. If anyone asks you to
+          send money to a personal UPI ID or phone number for a SevaFund fundraiser, don’t pay.
+        </p>
+      </details>
+      <details>
+        <summary>Can I claim tax relief under Section 80G?</summary>
+        <p>
+          Only when the money goes to an institution registered under Section 80G. A donation to an individual patient
+          does not qualify. Fundraisers that the organiser has marked as eligible say so on their page.
+        </p>
+      </details>
+      <details>
+        <summary>Who can see that I donated?</summary>
+        <p>
+          Your name, amount and message appear on the fundraiser’s page. Tick “Hide my name” when you donate and the
+          public list shows “Anonymous Supporter” instead.
+          <a routerLink="/privacy" class="text-link">What we collect</a>
+        </p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="night closing" aria-labelledby="close-title">
+  <div class="container">
+    <h2 class="title" id="close-title" appSplit>Need to raise money? Start with the hospital’s estimate.</h2>
+    <p class="lede" appReveal>Get it in writing, on the hospital’s letterhead. It is the document that helps a fundraiser most.</p>
+    <div class="actions" appReveal>
+      <a routerLink="/create" class="btn btn-lg btn-primary">Start a fundraiser
+        <app-icon name="arrow" class="arrow"></app-icon>
+      </a>
+      <a routerLink="/how-it-works" class="btn btn-lg btn-outline">How it works</a>
+    </div>
+  </div>
+</section>

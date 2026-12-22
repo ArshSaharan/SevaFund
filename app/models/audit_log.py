@@ -1,5 +1,5 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
+from app.clock import utcnow
 from app.database import Base
 
 class AdminAuditLog(Base):
@@ -14,4 +14,4 @@ class AdminAuditLog(Base):
     new_status = Column(String(32), nullable=True)
     reason = Column(Text, nullable=True)
     ip_address = Column(String(64), nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)

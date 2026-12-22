@@ -1,14 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { DonationReceipt, CreateGatewayOrderResponse, AdminDonationsResponse } from '../models/campaign.model';
+import { environment } from '../../environments/environment';
+import { CampaignDonations, DonationReceipt, CreateGatewayOrderResponse, AdminDonationsResponse } from '../models/campaign.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class DonationService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = environment.apiUrl;
 
   createGatewayOrder(campaignId: number, amount: number): Observable<CreateGatewayOrderResponse> {
     return this.http.post<CreateGatewayOrderResponse>(`${this.apiUrl}/donations/create-order`, {
@@ -36,8 +37,8 @@ export class DonationService {
     return this.http.post<DonationReceipt>(`${this.apiUrl}/campaigns/${campaignId}/donate`, donationData);
   }
 
-  getCampaignDonations(campaignId: number): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/campaigns/${campaignId}/donations`);
+  getCampaignDonations(campaignId: number): Observable<CampaignDonations> {
+    return this.http.get<CampaignDonations>(`${this.apiUrl}/campaigns/${campaignId}/donations`);
   }
 
   getAdminDonations(params?: { campaign_id?: number; search?: string; page?: number; limit?: number }): Observable<AdminDonationsResponse> {

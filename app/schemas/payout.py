@@ -2,8 +2,10 @@ import datetime
 from typing import Optional
 from pydantic import BaseModel, Field, ConfigDict
 
+from app.schemas.money import Rupees
+
 class PayoutCreate(BaseModel):
-    amount: float = Field(..., gt=0, description="Amount to withdraw from campaign funds in INR (₹)")
+    amount: Rupees = Field(..., description="Amount to withdraw from campaign funds in INR (₹)")
     bank_name: str = Field(..., min_length=2, description="Indian Bank Name (e.g. State Bank of India, HDFC Bank, ICICI Bank)")
     ifsc_code: str = Field(..., min_length=11, max_length=11, description="11-character Indian IFSC code (e.g. SBIN0001234)")
     account_number: str = Field(..., min_length=9, max_length=18, description="Indian Bank Account number")

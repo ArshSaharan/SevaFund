@@ -1,0 +1,294 @@
+<!-- Hero: the promise on the left; a family, framed in an arch, with the live fundraiser that backs the promise -->
+<section class="hero field" aria-labelledby="hero-title" #hero appUnderHeader>
+  <div class="hero-bg" aria-hidden="true">
+    <span class="hero-glow hero-glow-a"></span>
+    <span class="hero-glow hero-glow-b"></span>
+    <span class="hero-grain"></span>
+  </div>
+
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker hero-in">
+        <span class="kicker-seal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6zM9 12l2 2 4-4" /></svg>
+        </span>
+        Verified medical crowdfunding for India
+      </p>
+
+      <h1 id="hero-title" class="hero-title" appSplit [splitOnLoad]="true" [splitDelay]="0.2">
+        Every rupee, <span class="hl">accounted&nbsp;for.</span>
+      </h1>
+
+      <p class="hero-lede hero-in">
+        Every fundraiser is checked against real hospital costs before it goes live, and the money is paid straight to the hospital. No platform fee.
+      </p>
+
+      <div class="hero-actions hero-in">
+        <a routerLink="/create" class="btn btn-primary btn-lg" appMagnetic>
+          Start a fundraiser
+          <svg class="arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+        <a routerLink="/campaigns" class="btn btn-outline btn-lg" appMagnetic [magneticStrength]="0.2">Donate to a cause</a>
+      </div>
+
+      <ul class="hero-proof hero-in" aria-label="What every fundraiser comes with">
+        <li *ngFor="let p of proofs">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+          {{ p }}
+        </li>
+      </ul>
+    </div>
+
+    <div class="hero-stage" #stage aria-hidden="true">
+      <div class="stage-rings"><span></span><span></span><span></span></div>
+
+      <div class="stage-arch">
+        <img src="/assets/photos/hero-mother-daughter.jpg" alt="" width="1600" height="1008" fetchpriority="high" />
+      </div>
+
+      <ng-container *ngIf="spotlight() as c">
+        <div class="float float-trust">
+          <app-trust-ring class="float-ring" [score]="trust(c)"></app-trust-ring>
+          <div>
+            <p class="float-label">Trust score</p>
+            <p class="float-verdict">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6zM9 12l2 2 4-4" /></svg>
+              Verified
+            </p>
+          </div>
+        </div>
+
+        <div class="float float-fund">
+          <div class="fund-top">
+            <img [src]="c.cover_image_url || '/assets/default-campaign.jpg'" alt="" width="52" height="52" />
+            <div class="fund-meta">
+              <p class="fund-title">{{ c.title }}</p>
+              <p class="fund-place" *ngIf="c.hospital_name || c.city">{{ c.hospital_name || c.city }}</p>
+            </div>
+          </div>
+          <div class="fund-bar"><span [style.--p]="percent(c) / 100"></span></div>
+          <div class="fund-foot">
+            <p><strong>₹{{ inr(c.current_amount) }}</strong> raised of ₹{{ inr(c.goal_amount) }}</p>
+            <p class="fund-donors">{{ c.donor_count || 0 }} donors</p>
+          </div>
+        </div>
+
+        <div class="float float-paid" *ngIf="c.direct_hospital_transfer && c.hospital_name">
+          <span class="paid-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5" /></svg>
+          </span>
+          <div>
+            <p class="float-label">Paid directly to</p>
+            <p class="paid-name">{{ shortHospital(c.hospital_name) }}</p>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- The ledger line: live totals from the platform, and the rules every fundraiser meets -->
+  <div class="container">
+    <dl class="hero-ledger">
+      <div class="ledger-item">
+        <dt>raised for live fundraisers</dt>
+        <dd>
+          <span *ngIf="totals() as t; else pending" [appCountUp]="t.raisedLakh" [countDecimals]="1" countPrefix="₹" countSuffix="L">₹{{ t.raisedLakh }}L</span>
+        </dd>
+      </div>
+      <div class="ledger-item">
+        <dt>donors have given so far</dt>
+        <dd>
+          <span *ngIf="totals() as t; else pending" [appCountUp]="t.donors">{{ t.donors }}</span>
+        </dd>
+      </div>
+      <div class="ledger-item">
+        <dt>checks before a fundraiser goes live</dt>
+        <dd>4</dd>
+      </div>
+      <div class="ledger-item">
+        <dt>platform fee, on every gift</dt>
+        <dd>₹0</dd>
+      </div>
+    </dl>
+    <ng-template #pending><span class="ledger-pending">–</span></ng-template>
+  </div>
+</section>
+
+<!-- Live fundraisers -->
+<section class="section-block live" #featuredSection aria-labelledby="featured-title">
+  <div class="container">
+    <div class="block-head">
+      <div class="block-title">
+        <p class="kicker" appReveal="fade"><span class="kicker-dot" aria-hidden="true"></span>Verified and raising now</p>
+        <h2 id="featured-title" class="h-section" appTextReveal="flip">People you can help today</h2>
+      </div>
+      <a routerLink="/campaigns" class="btn btn-outline" appReveal="fade" [revealDelay]="0.2">
+        See all fundraisers
+        <svg class="arrow" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </a>
+    </div>
+
+    <div class="live-grid" *ngIf="featuredState() === 'loading'" aria-busy="true">
+      <div class="skeleton live-skel" *ngFor="let s of [1, 2, 3]"></div>
+    </div>
+
+    <div class="live-grid" *ngIf="featuredState() === 'ready'">
+      <app-campaign-card *ngFor="let c of featured()" [campaign]="c" class="featured-item"></app-campaign-card>
+
+      <!-- Fewer than three live causes: invite the next one instead of leaving a hole -->
+      <a routerLink="/create" class="live-next featured-item" *ngIf="featured().length < 3">
+        <span class="live-next-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 5v14M5 12h14" /></svg>
+        </span>
+        <span class="live-next-title">Your cause could be next</span>
+        <span class="live-next-text">Bring a hospital estimate or a supplier quote. We check it, then you share it.</span>
+        <ol class="live-next-steps" aria-label="Four short steps">
+          <li>Basics</li>
+          <li>Medical details</li>
+          <li>Documents</li>
+          <li>Verification</li>
+        </ol>
+        <span class="live-next-link">Start a fundraiser</span>
+      </a>
+    </div>
+
+    <p class="live-empty" *ngIf="featuredState() === 'empty'">
+      New verified fundraisers are on their way.
+      <a routerLink="/create" class="text-link">Start one</a>
+    </p>
+  </div>
+</section>
+
+<!-- Causes: a photographic mosaic, one tile per category -->
+<section class="section-block causes" aria-labelledby="causes-title">
+  <div class="container">
+    <div class="block-head block-head--split">
+      <h2 id="causes-title" class="h-section" appTextReveal="flip">Find a cause you care about</h2>
+      <div class="block-aside" appReveal [revealDelay]="0.1">
+        <p>Every cause passes the same checks before it can accept a single rupee.</p>
+        <a routerLink="/campaigns" class="text-link">
+          Browse every fundraiser
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+      </div>
+    </div>
+
+    <app-cause-mosaic [items]="causes"></app-cause-mosaic>
+  </div>
+</section>
+
+<!-- Follow one rupee: the three things that happen to every gift, each shown as it looks on SevaFund -->
+<section class="section-block trail" aria-labelledby="trail-title">
+  <div class="container">
+    <div class="block-head block-head--center">
+      <p class="kicker" appReveal="fade"><span class="kicker-dot" aria-hidden="true"></span>How it works</p>
+      <h2 id="trail-title" class="h-section" appTextReveal="flip">Follow one rupee, from you to the hospital</h2>
+      <p class="block-lede" appReveal [revealDelay]="0.15">Three steps, each one on the record. Nothing moves until it has been checked.</p>
+    </div>
+
+    <ol class="trail-grid">
+      <li class="trail-card trail-card--audit field" appReveal="up">
+        <div class="trail-text">
+          <span class="trail-num" aria-hidden="true">01</span>
+          <h3>Checked before it goes live</h3>
+          <p>
+            The amount is compared with typical Indian hospital costs, the story is screened for scam patterns and the documents are counted. Borderline cases go to a human moderator.
+          </p>
+          <a routerLink="/trust" class="text-link">
+            How the trust score works
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </a>
+        </div>
+        <app-journey-visual class="trail-audit" kind="audit" [auditRows]="auditRows"></app-journey-visual>
+      </li>
+
+      <li class="trail-card trail-card--gift" appReveal="up" [revealDelay]="0.1">
+        <div class="trail-text">
+          <span class="trail-num" aria-hidden="true">02</span>
+          <h3>You give in a few taps</h3>
+          <p>Pay by UPI, RuPay, card or netbanking. Eligible gifts get a Section 80G receipt as soon as the payment clears.</p>
+        </div>
+        <figure class="mini mini-gift">
+          <div class="mini-amounts" aria-hidden="true">
+            <span>₹500</span><span class="is-on">₹1,000</span><span>₹5,000</span>
+          </div>
+          <dl class="mini-lines">
+            <div><dt>To the fundraiser</dt><dd>₹1,000</dd></div>
+            <div><dt>Platform fee</dt><dd class="is-good">₹0</dd></div>
+            <div><dt>Receipt</dt><dd>Section 80G</dd></div>
+          </dl>
+          <figcaption>An example gift, paid by UPI.</figcaption>
+        </figure>
+      </li>
+
+      <li class="trail-card trail-card--settle" appReveal="up" [revealDelay]="0.2">
+        <div class="trail-text">
+          <span class="trail-num" aria-hidden="true">03</span>
+          <h3>Paid straight to the hospital</h3>
+          <p>Verified medical funds settle to the hospital’s own account by NEFT or RTGS, and the organiser posts updates as treatment goes on.</p>
+        </div>
+        <figure class="mini mini-settle">
+          <ol class="settle-route">
+            <li><span class="route-dot" aria-hidden="true">₹</span>Your gift</li>
+            <li><span class="route-dot" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" /></svg>
+            </span>Verified fundraiser</li>
+            <li class="is-end"><span class="route-dot" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5" /></svg>
+            </span>Hospital account</li>
+          </ol>
+          <p class="settle-note">By NEFT or RTGS, straight to the hospital’s billing account.</p>
+          <p class="settle-update"><strong>Organiser update</strong> “Surgery done, recovering in the ward.”</p>
+          <figcaption>Where a gift settles, for a verified medical case.</figcaption>
+        </figure>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- On the record: real gifts as a ledger slip, beside the newest update from an organiser -->
+<section class="section-block pulse" aria-labelledby="pulse-title" *ngIf="feed().length">
+  <div class="container pulse-grid">
+    <div class="pulse-copy">
+      <div class="block-title">
+        <p class="kicker" appReveal="fade"><span class="kicker-dot kicker-dot--live" aria-hidden="true"></span>Live on SevaFund</p>
+        <h2 id="pulse-title" class="h-section" appTextReveal="flip">Every gift, on the record</h2>
+        <p class="block-lede" appReveal [revealDelay]="0.15">Real gifts and updates from verified fundraisers, straight from the ledger.</p>
+      </div>
+
+      <article class="update-card" *ngIf="latestUpdate() as u" appReveal="up" [revealDelay]="0.2">
+        <img *ngIf="u.image" class="update-img" [src]="u.image" alt="" loading="lazy" />
+        <div class="update-body">
+          <p class="update-meta"><span class="update-badge">Latest update</span><span>{{ u.when }}</span></p>
+          <h3 class="update-title">{{ u.title }}</h3>
+          <p class="update-text">{{ u.content }}</p>
+          <a [routerLink]="['/campaigns', u.campaignId]" class="text-link">Follow this fundraiser</a>
+        </div>
+      </article>
+    </div>
+
+    <app-ledger-slip [gifts]="feed()" appReveal="scale" [revealDelay]="0.1"></app-ledger-slip>
+  </div>
+</section>
+
+<!-- Why: the brand's dark band; the word the name comes from, the statement, and the mark cast in marigold metal -->
+<section class="why field" aria-labelledby="why-title">
+  <div class="container why-grid">
+    <div class="why-copy">
+      <p class="why-define" appReveal="fade">
+        <span class="why-seva" lang="hi">सेवा</span>
+        <span><em>seva</em>, service given freely, expecting nothing back. It is why SevaFund exists.</span>
+      </p>
+      <h2 id="why-title" class="why-statement" appSplit>
+        When a family is handed a hospital bill they can’t pay, strangers want to help. But donors can’t easily tell real need from inflated costs, and once the money moves, it’s hard to see where it went.
+      </h2>
+      <p class="why-coda" appReveal [revealDelay]="0.2">We built SevaFund to close that gap.</p>
+      <a routerLink="/about" class="btn btn-outline" appReveal [revealDelay]="0.3">Read our story</a>
+    </div>
+
+    <div class="why-emblem" aria-hidden="true">
+      <span class="why-ring"></span>
+      <app-liquid-metal class="why-metal" mark="brand" tone="marigold" pointer="window" [maxDpr]="1.5"></app-liquid-metal>
+    </div>
+  </div>
+</section>

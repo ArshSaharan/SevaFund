@@ -1,0 +1,265 @@
+:host { display: block; }
+
+/* ─────────────── The night drive ─────────────── */
+.drive {
+  /* Run up under the sticky header, which stays clear over the night road until the page scrolls */
+  margin-top: calc(-1 * var(--navbar-height));
+  padding-block: calc(var(--navbar-height) + clamp(64px, 8vw, 112px)) clamp(80px, 9vw, 128px);
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 0%, oklch(40% 0.14 278 / 0.6), transparent 70%),
+    linear-gradient(180deg, oklch(22% 0.08 276) 0%, oklch(16% 0.055 274) 45%, oklch(14% 0.045 272) 100%);
+}
+
+/* A faint field of stars over the night road */
+.stars {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, oklch(100% 0 0 / 0.7), transparent 60%),
+    radial-gradient(1px 1px at 28% 42%, oklch(100% 0 0 / 0.5), transparent 60%),
+    radial-gradient(1.5px 1.5px at 44% 12%, oklch(100% 0 0 / 0.6), transparent 60%),
+    radial-gradient(1px 1px at 63% 30%, oklch(100% 0 0 / 0.55), transparent 60%),
+    radial-gradient(1.5px 1.5px at 78% 16%, oklch(100% 0 0 / 0.7), transparent 60%),
+    radial-gradient(1px 1px at 88% 46%, oklch(100% 0 0 / 0.5), transparent 60%),
+    radial-gradient(1px 1px at 8% 64%, oklch(100% 0 0 / 0.4), transparent 60%),
+    radial-gradient(1px 1px at 93% 78%, oklch(100% 0 0 / 0.45), transparent 60%);
+  background-size: 100% 900px;
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* The drifting lights belong to the header, not the whole road */
+.drive .aurora {
+  bottom: auto;
+  height: min(140vh, 1200px);
+  -webkit-mask-image: linear-gradient(#000 45%, transparent 95%);
+  mask-image: linear-gradient(#000 45%, transparent 95%);
+}
+
+.drive-head {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.drive-title {
+  max-width: 15ch;
+  font-size: clamp(2.6rem, 5.6vw, 4.75rem);
+  font-weight: 750;
+  line-height: 1.03;
+  letter-spacing: -0.04em;
+  color: var(--on-night);
+}
+
+.drive-lede {
+  max-width: 36em;
+  font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+  color: var(--on-night-2);
+}
+
+.drive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--on-night-2);
+}
+
+.cue-wheel {
+  position: relative;
+  width: 22px;
+  height: 34px;
+  border: 2px solid oklch(100% 0 0 / 0.4);
+  border-radius: 12px;
+}
+
+.cue-wheel::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 4px;
+  height: 7px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: cue 1.8s ease-in-out infinite;
+}
+
+@keyframes cue {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+
+.road-container { margin-top: clamp(80px, 9vw, 128px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stars, .cue-wheel::after { animation: none; }
+}
+
+/* ─────────────── Two sides ─────────────── */
+.sides { background: var(--paper-2); padding-block: clamp(72px, 9vw, 120px); }
+
+.sides-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(28px, 4vw, 48px);
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.side.organisers {
+  --ink: var(--on-night);
+  --ink-2: var(--on-night-2);
+  background:
+    radial-gradient(ellipse 60% 80% at 100% 0%, oklch(45% 0.16 278 / 0.5), transparent 70%),
+    var(--night);
+  border-color: var(--night);
+  color: var(--on-night-2);
+}
+
+.side.organisers .side-kicker { color: var(--accent); }
+.side.organisers .btn-ink { background: var(--on-night); color: var(--night); border-color: var(--on-night); }
+
+.side-kicker {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.side-title {
+  margin: 10px 0 24px;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.side-list {
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  margin-bottom: 32px;
+  flex: 1;
+}
+
+.side-list li {
+  display: flex;
+  gap: 12px;
+  color: var(--ink-2);
+}
+
+.side-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: var(--leaf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / 10px no-repeat;
+}
+
+/* ─────────────── FAQ ─────────────── */
+.faq-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+
+.faq { padding-block: clamp(72px, 9vw, 120px); }
+.faq-head { position: sticky; top: calc(var(--navbar-height) + 32px); display: grid; gap: 14px; }
+
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-item:first-child { border-top: 1px solid var(--line); }
+
+.faq-item summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.faq-item summary::-webkit-details-marker { display: none; }
+
+.faq-icon {
+  position: relative;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  transition: transform 0.5s var(--ease-expo), background-color 0.3s ease;
+}
+
+.faq-icon::before,
+.faq-icon::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 1.5px;
+  background: currentColor;
+  translate: -50% -50%;
+}
+
+.faq-icon::after { rotate: 90deg; transition: rotate 0.5s var(--ease-expo); }
+.faq-item[open] .faq-icon { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.faq-item[open] .faq-icon::after { rotate: 0deg; }
+.faq-item summary:hover .faq-icon { transform: rotate(90deg); }
+
+.faq-item p {
+  padding: 0 48px 24px 0;
+  color: var(--ink-2);
+  animation: fadeIn 0.4s var(--ease-expo);
+}
+
+/* ─────────────── Responsive ─────────────── */
+@media (max-width: 1000px) {
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .hero-grid, .sides-grid, .faq-grid { grid-template-columns: 1fr; }
+  .faq-head { position: static; }
+}
+
+@media (max-width: 600px) {
+  .steps { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step { transition: none; }
+}

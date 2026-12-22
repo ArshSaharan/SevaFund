@@ -1,0 +1,20 @@
+# What the application itself uses. After a change here, write the full list with checksums again:
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements-dev.txt requirements-dev.in
+# To move one package on: add --upgrade-package NAME to both.
+
+fastapi>=0.168.4,<0.169
+starlette>=1.3.1,<2         # what FastAPI is built on; app/body_limit.py uses it directly
+uvicorn[standard]>=0.58,<0.59
+anyio>=4.16,<5              # what Starlette runs on; keeps slow documents away from other visitors
+pydantic>=2.13.5,<2.14
+sqlalchemy>=2.0.54,<2.1
+greenlet>=3.5.6,<4          # SQLAlchemy needs it on Linux, but doesn't ask for it on a Mac, where this list may be written
+pyjwt>=2.15.1,<3
+bcrypt>=5,<6
+httpx>=0.28.1,<0.29         # Razorpay, SMS and Gemini
+google-auth>=2.50,<3        # checks Google sign-in; it needs requests to fetch Google's keys
+requests>=2.33,<3
+python-dotenv>=1.2.2,<2
+python-multipart>=0.0.31    # reads uploads before anyone is signed in: keep it current
+pypdf>=6.21.4,<7            # reads PDFs that people upload: keep it current

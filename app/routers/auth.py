@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status, Header
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
+from app.clock import utcnow
 from app.database import get_db
 from app.models.user import User
 from app.models.otp import OTPRecord
@@ -26,6 +27,7 @@ from app.services.security import (
     hash_password,
     verify_password,
     create_access_token,
+    password_mark,
     normalize_indian_phone,
     generate_secure_otp,
     hash_otp,
@@ -35,6 +37,7 @@ from app.services.security import (
     InvalidGoogleToken,
     google_client_id
 )
+from app.services import rate_limit
 from app.services.auth_dependencies import (
     get_current_user,
     get_current_user_optional,
@@ -45,13 +48,19 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+
+def session_token(user: User) -> str:
+    """The token every way of signing in returns.  It names the account; the role always comes from the database."""
+    return create_access_token({"sub": str(user.id), "pwd": password_mark(user.hashed_password)})
+
 # ==============================================================================
 # Email & Password Registration & Login
 # ==============================================================================
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(user_in: UserRegister, db: Session = Depends(get_db)):
+def register(user_in: UserRegister, request: Request, db: Session = Depends(get_db)):
     """Registers a new user with email and secure password."""
+    rate_limit.REGISTRATIONS.use(rate_limit.network(request))
     email_clean = user_in.email.strip().lower()
     existing = db.query(User).filter(User.email == email_clean).first()
     if existing:
@@ -86,7 +95,7 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    token = session_token(user)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
@@ -94,17 +103,23 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
     )
 
 @router.post("/login", response_model=TokenResponse)
-def login(login_in: UserLogin, db: Session = Depends(get_db)):
+def login(login_in: UserLogin, request: Request, db: Session = Depends(get_db)):
     """Authenticates a user with email and password and returns a JWT token."""
     email_clean = login_in.email.strip().lower()
+    network = rate_limit.network(request)
+    # Both count as failures until the password turns out to be right. The answer is the same whether the account exists.
+    rate_limit.FAILED_SIGN_INS.use(email_clean, network)
+    rate_limit.FAILED_SIGN_INS_NETWORK.use(network)
     user = db.query(User).filter(User.email == email_clean).first()
     if not user or not user.hashed_password or not verify_password(login_in.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password."
         )
+    rate_limit.FAILED_SIGN_INS.forget(email_clean, network)
+    rate_limit.FAILED_SIGN_INS_NETWORK.give_back(network)
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    token = session_token(user)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
@@ -116,17 +131,21 @@ def login(login_in: UserLogin, db: Session = Depends(get_db)):
 # ==============================================================================
 
 @router.post("/google", response_model=TokenResponse)
-def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
+def google_auth(auth_in: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
     """
     Authenticates or registers a user via Google ID Token.
     Verifies the cryptographic signature against Google's public keys.
     """
+    network = rate_limit.network(request)
+    rate_limit.FAILED_SIGN_INS_NETWORK.use(network)
     try:
         payload = verify_google_id_token(auth_in.id_token)
     except GoogleSignInUnavailable as e:
+        rate_limit.FAILED_SIGN_INS_NETWORK.give_back(network)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
     except InvalidGoogleToken:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google ID token.")
+    rate_limit.FAILED_SIGN_INS_NETWORK.give_back(network)
 
     google_id = payload.get("sub")
     email = payload.get("email", "").lower().strip()
@@ -141,6 +160,12 @@ def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
         user = db.query(User).filter(User.email == email).first()
 
     if user:
+        # Registering never proved whose address this is; Google just did. Whoever registered it may be a stranger, so
+        # their password, the sessions it opened and their mobile number stop working here.
+        if not user.is_email_verified and user.hashed_password:
+            user.hashed_password = None
+            user.phone_number = None
+            user.is_phone_verified = False
         # Link google_id if not present
         if not user.google_id and google_id:
             user.google_id = google_id
@@ -165,7 +190,7 @@ def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    token = session_token(user)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
@@ -191,7 +216,7 @@ def sign_in_methods():
 
 
 @router.post("/otp/send", response_model=OTPSendResponse)
-async def send_otp(req: OTPSendRequest, db: Session = Depends(get_db)):
+async def send_otp(req: OTPSendRequest, request: Request, db: Session = Depends(get_db)):
     """
     Sends a 6-digit OTP to an Indian mobile number (+91XXXXXXXXXX).
     Features rate limiting (max 3 attempts per 10 minutes) and secure hash storage.
@@ -207,7 +232,7 @@ async def send_otp(req: OTPSendRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=PHONE_SIGN_IN_UNAVAILABLE)
 
     # Rate limiting: max 3 OTP requests per 10 minutes per phone
-    ten_minutes_ago = datetime.datetime.utcnow() - datetime.timedelta(minutes=10)
+    ten_minutes_ago = utcnow() - datetime.timedelta(minutes=10)
     recent_otps_count = (
         db.query(OTPRecord)
         .filter(OTPRecord.phone_number == phone, OTPRecord.created_at >= ten_minutes_ago)
@@ -219,10 +244,12 @@ async def send_otp(req: OTPSendRequest, db: Session = Depends(get_db)):
             detail="Too many OTP requests. Please wait 10 minutes before requesting again."
         )
 
+    rate_limit.SMS_CODES.use(rate_limit.network(request))      # every message costs money and reaches somebody's phone
+
     # Generate secure 6-digit OTP
     otp_code = generate_secure_otp()
     otp_hash = hash_otp(otp_code)
-    expires_at = datetime.datetime.utcnow() + datetime.timedelta(minutes=5)
+    expires_at = utcnow() + datetime.timedelta(minutes=5)
 
     otp_record = OTPRecord(
         phone_number=phone,
@@ -241,7 +268,7 @@ async def send_otp(req: OTPSendRequest, db: Session = Depends(get_db)):
     # The code reaches the user only by SMS; it is never returned in the API response (not even in DEBUG).
     # Without a working SMS provider (including the "SIMULATION" fallback) phone sign-in fails closed.
     if not sms_success or sms_provider == "SIMULATION":
-        otp_record.expires_at = datetime.datetime.utcnow()      # unusable, still counts towards the rate limit
+        otp_record.expires_at = utcnow()      # unusable, still counts towards the rate limit
         db.commit()
         logger.warning("SMS OTP delivery failed via %s; phone verification unavailable", sms_provider)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=PHONE_SIGN_IN_UNAVAILABLE)
@@ -254,7 +281,7 @@ async def send_otp(req: OTPSendRequest, db: Session = Depends(get_db)):
     )
 
 @router.post("/otp/verify", response_model=TokenResponse)
-def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
+def verify_otp(req: OTPVerifyRequest, request: Request, db: Session = Depends(get_db)):
     """
     Verifies a 6-digit OTP for an Indian mobile number.
     Logs in or registers the user, locks after 5 failed attempts.
@@ -264,7 +291,8 @@ def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
-    now = datetime.datetime.utcnow()
+    rate_limit.SMS_GUESSES.use(rate_limit.network(request))
+    now = utcnow()
     # Find latest unverified OTP for this phone
     record = (
         db.query(OTPRecord)
@@ -285,7 +313,15 @@ def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
             detail="OTP has expired. Please request a new OTP."
         )
 
-    if record.attempts >= 5:
+    # Count the attempt in the database before checking it, in one step: guesses sent at the same moment each used to see
+    # the old count, so more than five could be tried.
+    counted = (
+        db.query(OTPRecord)
+        .filter(OTPRecord.id == record.id, OTPRecord.attempts < 5)
+        .update({OTPRecord.attempts: OTPRecord.attempts + 1}, synchronize_session=False)
+    )
+    db.commit()
+    if counted != 1:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Maximum verification attempts exceeded. Please request a new OTP."
@@ -294,8 +330,6 @@ def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
     # Verify code
     is_valid = verify_otp_hash(req.otp, record.otp_code_hash)
     if not is_valid:
-        record.attempts += 1
-        db.commit()
         remaining = 5 - record.attempts
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -319,15 +353,21 @@ def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
         db.add(user)
         db.commit()
         db.refresh(user)
+    elif not user.is_phone_verified:
+        # Somebody typed this number when registering with an email address. It may not have been its owner, so the code
+        # doesn't open that account, which its creator can also open with their password.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This number was added to an account that signs in with email. Please sign in with that email address."
+        )
     else:
-        user.is_phone_verified = True
         user.is_identity_verified = True
         if req.full_name and (not user.full_name or user.full_name.startswith("Supporter")):
             user.full_name = req.full_name.strip()
         db.commit()
         db.refresh(user)
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "phone": user.phone_number})
+    token = session_token(user)
     return TokenResponse(
         access_token=token,
         token_type="bearer",

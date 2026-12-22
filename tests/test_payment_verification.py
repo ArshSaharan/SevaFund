@@ -21,12 +21,13 @@ payments = importlib.import_module("app.services.payment_service")
 
 
 @pytest.fixture
-def campaign(client, make_user):
+def campaign(client, make_user, approve):
     _, organiser = make_user()
     res = client.post("/api/campaigns", headers=organiser, json={
         "title": "Payment verification test campaign", "category": "MEDICAL", "goal_amount": 100000.0,
         "story": "A campaign used only to test payment verification.", "city": "Pune", "state": "Maharashtra"})
     assert res.status_code == 201
+    approve(res.json()["id"])
     return res.json()["id"]
 
 
@@ -75,11 +76,12 @@ def test_a_donation_without_a_complete_payment_is_rejected(client, db_session, f
     assert state(db_session, campaign) == (0.0, 0, 0)
 
 
-def test_wrong_or_unknown_order_ids_are_rejected(client, db_session, fake_razorpay, campaign, make_user):
+def test_wrong_or_unknown_order_ids_are_rejected(client, db_session, fake_razorpay, campaign, make_user, approve):
     _, organiser = make_user()
     other = client.post("/api/campaigns", headers=organiser, json={
         "title": "Another campaign for order checks", "category": "MEDICAL", "goal_amount": 5000.0,
         "story": "Used to check that orders belong to their campaign.", "city": "Pune", "state": "Maharashtra"}).json()["id"]
+    approve(other)
     paid_other = fake_razorpay.pay(create_order(client, other))                 # a genuine payment for ANOTHER campaign
     assert donate(client, campaign, **paid_other).status_code == 400
     paid = fake_razorpay.pay(create_order(client, campaign))
@@ -235,23 +237,52 @@ def test_tests_never_make_real_razorpay_or_sms_requests(monkeypatch, caplog):
     assert "Failed to send SMS via Fast2SMS: AssertionError" in caplog.text
 
 
-def test_no_real_credential_from_the_local_env_file_reaches_tests():
+def credentials_that_reached_the_app(env_file):
+    """Names only. Values are compared by hash and never printed."""
     import os
     import re
     from app.config import settings
-    env_file = ROOT / ".env"
+    if not env_file.exists():
+        return []
     credential = re.compile(r"KEY|SECRET|TOKEN|SID|PASSWORD|CLIENT_ID|FROM_PHONE", re.I)
+    digest = lambda value: hashlib.sha256(str(value).encode()).hexdigest()
+    reached = []
+    for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+        name, equals, value = (part.strip() for part in line.partition("="))
+        value = value.strip("\"'")
+        if equals and not name.startswith("#") and credential.search(name) and len(value) >= 8:
+            if digest(value) in (digest(os.environ.get(name, "")), digest(getattr(settings, name, ""))):
+                reached.append(name)
+    return reached
+
+
+def test_no_real_credential_from_the_local_env_file_reaches_tests():
+    from app.config import settings
     for name in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "GEMINI_API_KEY", "GOOGLE_CLIENT_ID"):
         assert not getattr(settings, name, ""), name                  # blanked or replaced for every test
-    if not env_file.exists():
-        pytest.skip("no local .env in this checkout")
-    real = {}
-    for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
-        if "=" in line and not line.lstrip().startswith("#"):
-            name, value = line.split("=", 1)
-            name, value = name.strip(), value.strip().strip('"').strip("'")
-            if credential.search(name) and len(value) >= 8:
-                real[name] = hashlib.sha256(value.encode()).hexdigest()   # compared by hash; never printed
-    leaked = [n for n, h in real.items() if hashlib.sha256(os.environ.get(n, "").encode()).hexdigest() == h
-              or hashlib.sha256(str(getattr(settings, n, "")).encode()).hexdigest() == h]
-    assert leaked == []
+    assert credentials_that_reached_the_app(ROOT / ".env") == []      # only on a developer's computer; next: everywhere
+
+
+def test_an_env_file_is_kept_away_from_tests_wherever_they_run(tmp_path):
+    """The same rule on a copy of the app with a made-up .env, so that it is checked where there is no real one."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+    names = ["SECRET_KEY", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "GEMINI_API_KEY",
+             "GOOGLE_CLIENT_ID", "FAST2SMS_API_KEY", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_PHONE"]
+    shutil.copytree(ROOT / "app", tmp_path / "app", ignore=shutil.ignore_patterns("__pycache__"))
+    (tmp_path / "tests").mkdir()
+    for name in ("conftest.py", "test_payment_verification.py"):
+        shutil.copy(ROOT / "tests" / name, tmp_path / "tests" / name)
+    (tmp_path / ".env").write_text("".join(f"{name}={secrets.token_hex(24)}\n" for name in names))
+    env = {k: v for k, v in os.environ.items() if k not in names and k != "PYTEST_CURRENT_TEST"}
+
+    def python(*arguments):
+        return subprocess.run([sys.executable, *arguments], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120)
+    look = ("import sys, pathlib; sys.path[:0] = ['.', 'tests']; import app.main\n"
+            "from test_payment_verification import credentials_that_reached_the_app as reached\n"
+            "print(sorted(reached(pathlib.Path('.env'))))")
+    assert python("-c", look).stdout.strip() == str(sorted(names)), "the app itself must read the made-up file"
+    tests = python("-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_payment_verification.py", "-k", "local_env_file")
+    assert tests.returncode == 0 and "1 passed" in tests.stdout, tests.stdout[-500:]

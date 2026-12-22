@@ -1,18 +1,21 @@
 import json
-import datetime
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, desc
 
+from app.clock import utcnow
 from app.database import get_db
 from app.models.user import User
 from app.models.campaign import Campaign
 from app.models.verification import VerificationAudit
-from app.schemas.campaign import CampaignCreate, CampaignUpdateSchema, CampaignResponse, CampaignListResponse
+from app.schemas.campaign import CampaignCreate, CampaignUpdateSchema, CampaignResponse, CampaignListResponse, PublicCampaignResponse, PublicAuditResponse
 from app.schemas.ai import VerificationResult
-from app.services.ai_verifier import ai_verifier
+from app.services.automatic_check import run_check
 from app.services.auth_dependencies import get_current_user
+from app.services.campaign_access import PUBLIC_STATUSES, visible_campaign
+from app.services.document_access import own_documents
+from app.services import rate_limit
 from app.services import dev_hybrid_v4_flag  # development-only hybrid v4 integration; OFF unless SEVAFUND_DEV_HYBRID_V4=1
 
 router = APIRouter(prefix="/campaigns", tags=["Campaigns"])
@@ -79,11 +82,11 @@ def list_campaigns(
 ):
     query = db.query(Campaign)
 
-    # By default, public listing only returns ACTIVE campaigns unless an explicit status is given
-    if status_filter:
-        query = query.filter(Campaign.status == status_filter.upper())
-    else:
-        query = query.filter(Campaign.status.in_(["ACTIVE", "PENDING_VERIFICATION"]))
+    # Only what a moderator has approved is listed or searchable. The rest is their queue (GET /admin/flagged).
+    listed = (status_filter or "ACTIVE").upper()
+    if listed not in PUBLIC_STATUSES:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only moderators can list these fundraisers.")
+    query = query.filter(Campaign.status == listed)
 
     if category:
         query = query.filter(Campaign.category.ilike(f"%{category}%"))
@@ -125,14 +128,16 @@ async def create_campaign(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    docs_data = own_documents([d.model_dump() for d in campaign_in.proof_documents or []], current_user)
+    rate_limit.NEW_FUNDRAISERS.use(current_user.id)            # each one runs the automatic check
+
     # Convert proof documents to JSON
-    docs_json = json.dumps([d.model_dump() for d in campaign_in.proof_documents]) if campaign_in.proof_documents else None
+    docs_json = json.dumps(docs_data) if docs_data else None
 
     # Step 1: Run AI Verification pipeline immediately on campaign submission
-    docs_data = [d.model_dump() for d in campaign_in.proof_documents] if campaign_in.proof_documents else []
     location_str = f"{campaign_in.city or ''}, {campaign_in.state or ''} {campaign_in.country or 'US'}".strip(", ")
     
-    ai_result: VerificationResult = await ai_verifier.verify_campaign_request(
+    ai_result: VerificationResult = await run_check(
         title=campaign_in.title,
         category=campaign_in.category,
         story=campaign_in.story,
@@ -177,7 +182,7 @@ async def create_campaign(
         authenticity_score=ai_result.authenticity_score,
         risk_level=ai_result.risk_level,
         ai_recommendation=ai_result.recommendation,
-        ai_verified_at=datetime.datetime.utcnow(),
+        ai_verified_at=utcnow(),
         deadline=campaign_in.deadline
     )
 
@@ -208,11 +213,8 @@ async def create_campaign(
 
     return format_campaign_response(campaign)
 
-@router.get("/{campaign_id}", response_model=CampaignResponse)
-def get_campaign(campaign_id: int, db: Session = Depends(get_db)):
-    campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
-    if not campaign:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+@router.get("/{campaign_id}", response_model=PublicCampaignResponse)
+def get_campaign(campaign: Campaign = Depends(visible_campaign)):
     return format_campaign_response(campaign)
 
 @router.put("/{campaign_id}", response_model=CampaignResponse)
@@ -235,10 +237,15 @@ def update_campaign(
         blocked = dev_hybrid_v4_integration.goal_change_block_reason(db, campaign, update_dict.get("goal_amount"))
         if blocked:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=blocked)
+    # What the moderator approved is what donors must see, so the organiser's changes to a published fundraiser go back
+    # to the queue. Everything counts except the closing date.
+    changed = any(getattr(campaign, field) != val for field, val in update_dict.items() if field != "deadline")
     for field, val in update_dict.items():
         setattr(campaign, field, val)
+    if changed and campaign.status == "ACTIVE" and current_user.role != "ADMIN":
+        campaign.status = "PENDING_VERIFICATION"
 
-    campaign.updated_at = datetime.datetime.utcnow()
+    campaign.updated_at = utcnow()
     db.commit()
     db.refresh(campaign)
     return format_campaign_response(campaign)
@@ -252,12 +259,14 @@ async def verify_campaign(
     """
     Triggers or re-evaluates the AI Verification engine on an existing campaign.
     Updates the campaign's authenticity score and logs a new audit trail.
+    The check only advises: publishing and rejecting are an administrator's decision (POST /admin/campaigns/{id}/decision).
     """
     campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
     if not campaign:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     if campaign.creator_id != current_user.id and current_user.role != "ADMIN":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to review private campaign evidence")
+    rate_limit.CHECKS.use("user", current_user.id)
 
     docs = []
     if campaign.proof_documents_json:
@@ -268,7 +277,7 @@ async def verify_campaign(
 
     location_str = f"{campaign.city or ''}, {campaign.state or ''} {campaign.country or 'US'}".strip(", ")
 
-    ai_result: VerificationResult = await ai_verifier.verify_campaign_request(
+    ai_result: VerificationResult = await run_check(
         title=campaign.title,
         category=campaign.category,
         story=campaign.story,
@@ -282,15 +291,13 @@ async def verify_campaign(
     campaign.authenticity_score = ai_result.authenticity_score
     campaign.risk_level = ai_result.risk_level
     campaign.ai_recommendation = ai_result.recommendation
-    campaign.ai_verified_at = datetime.datetime.utcnow()
+    campaign.ai_verified_at = utcnow()
 
     if dev_hybrid_v4_flag.enabled():  # development-only: a score never publishes; only four confirmations activate
         from app.services import dev_hybrid_v4_integration
         await dev_hybrid_v4_integration.assess_and_record(db, campaign)
-    elif ai_result.recommendation == "AUTO_APPROVE" and campaign.status in ("PENDING_VERIFICATION", "FLAGGED"):
-        campaign.status = "ACTIVE"
-    elif ai_result.recommendation == "REJECT":
-        campaign.status = "REJECTED"
+    elif ai_result.recommendation == "REJECT" and campaign.status in ("PENDING_VERIFICATION", "ACTIVE"):
+        campaign.status = "FLAGGED"        # hidden and closed to donations until a moderator looks at it
 
     audit = VerificationAudit(
         campaign_id=campaign.id,
@@ -311,12 +318,8 @@ async def verify_campaign(
 
     return ai_result
 
-@router.get("/{campaign_id}/audit")
-def get_campaign_latest_audit(campaign_id: int, db: Session = Depends(get_db)):
-    campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
-    if not campaign:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-
+@router.get("/{campaign_id}/audit", response_model=PublicAuditResponse)
+def get_campaign_latest_audit(campaign_id: int, _: Campaign = Depends(visible_campaign), db: Session = Depends(get_db)):
     latest_audit = (
         db.query(VerificationAudit)
         .filter(VerificationAudit.campaign_id == campaign_id)
@@ -327,25 +330,14 @@ def get_campaign_latest_audit(campaign_id: int, db: Session = Depends(get_db)):
     if not latest_audit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No verification audit found for this campaign")
 
-    analysis_data = {}
-    try:
-        analysis_data = json.loads(latest_audit.detailed_analysis_json)
-    except Exception:
-        pass
-
     return {
-        "audit_id": latest_audit.id,
         "campaign_id": campaign_id,
         "overall_score": latest_audit.overall_score,
-        "risk_level": latest_audit.risk_level,
-        "recommendation": latest_audit.recommendation,
         "dimensions": {
             "plausibility": latest_audit.plausibility_score,
             "specificity": latest_audit.specificity_score,
             "red_flag_score": latest_audit.red_flag_score,
             "documentation": latest_audit.documentation_score
         },
-        "summary": latest_audit.summary,
-        "detailed_analysis": analysis_data,
         "created_at": latest_audit.created_at
     }

@@ -1,0 +1,120 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px clamp(40px, 7vw, 120px);
+  align-items: center;
+}
+
+.scene { padding-block: var(--section-y); }
+.pin { position: relative; }
+.container { position: relative; }
+app-guilloche { color: oklch(78% 0.1 285 / 0.13); mask-image: linear-gradient(90deg, transparent 35%, #000 70%); }
+
+h2 { font-size: clamp(2.125rem, 1.5rem + 2.5vw, 3.5rem); letter-spacing: -0.028em; line-height: 1.03; font-variant-numeric: tabular-nums; }
+
+/* Without the animation the steps are a plain list, one under another */
+.run { display: grid; grid-template-columns: 2px minmax(0, 1fr); gap: 28px; margin-top: 32px; }
+.line { position: relative; background: var(--line); }
+.line i { position: absolute; inset: 0; background: var(--coin); transform-origin: 50% 0; }
+.steps { display: grid; gap: 28px; list-style: none; }
+h3 { font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.625rem); letter-spacing: -0.022em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.step p { max-width: 28em; margin-top: 14px; font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem); color: var(--ink-2); }
+
+.try { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 36px; }
+.try .form-label { margin: 0; font-weight: 400; color: var(--ink-3); }
+app-amount-field { width: 150px; }
+
+/* The stage: a square; everything on it is placed as a share of its width */
+.stage { position: relative; width: min(100%, 620px, 72svh); aspect-ratio: 1; margin-inline: auto; container-type: inline-size; }
+
+/* The coin's box is 77% wide with a 12-unit margin in its viewBox, so the disc itself is 62% of the stage */
+.coin { position: absolute; inset: 11.5%; }
+.coin svg { width: 100%; height: 100%; overflow: visible; }
+.body { fill: var(--coin); }
+.rim { fill: none; stroke: oklch(68% 0.15 68); stroke-width: 0.9; transition: opacity 0.5s ease; }
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 11.5cqw;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-coin);
+  transition: scale 0.6s var(--ease-out);
+}
+/* Set below the middle, clear of the cut */
+.face-net { inset: 24cqw 0 0; font-size: 10cqw; }
+.face-full { opacity: 0; }
+.whole { opacity: 0; }
+/* Standing still, the coin is shown already cut */
+.scene:not(.live) .slice { transform: translate(15.5px, -6.9px); }
+
+.tag { position: absolute; left: 80%; display: grid; font-size: 1rem; line-height: 1.25; color: var(--ink-2); white-space: nowrap; }
+.tag b { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tag-fee { top: 13%; }
+.tag-zero { top: 76%; }
+
+.mark { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mark path { fill: #fff; opacity: 0; }
+.slip { display: none; }
+.held { display: none; }
+
+/* With it, the scene holds still while the steps take turns */
+.scene.live { height: 460vh; padding: 0; }
+.live .pin { position: sticky; top: 0; display: grid; align-items: center; height: 100vh; height: 100svh; padding-top: calc(var(--navbar-height) + 12px); overflow: clip; }
+.live .steps { gap: 0; }
+.live .step { grid-area: 1 / 1; min-height: 14em; }
+.live .face-full { opacity: 1; }
+.live .face-net, .live .tag { opacity: 0; }
+
+.live .slip {
+  position: absolute;
+  inset: 24% 4% auto;
+  display: block;
+  padding: 6px clamp(16px, 5cqw, 28px);
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: oklch(24% 0.02 268);
+  font-size: clamp(0.9375rem, 3.6cqw, 1.125rem);
+}
+
+.slip-row { position: relative; display: flex; gap: 0 16px; white-space: nowrap; padding: 0.95em 0 0.95em 2.4em; border-top: 1px solid oklch(90% 0.008 265); font-variant-numeric: tabular-nums; }
+.slip-head { padding-left: 0; border: 0; font-family: var(--font-display); font-size: 1.2em; font-weight: 600; }
+.slip b { margin-left: auto; font-weight: 600; text-align: right; }
+/* Where the coin comes to rest */
+.dot { position: absolute; top: 50%; left: 0.9em; }
+.slip .ok { color: oklch(45% 0.1 155); }
+
+.live .held {
+  position: absolute;
+  top: 66%;
+  left: 50%;
+  display: block;
+  translate: -50% 0;
+  padding: 8px 18px;
+  border: 1.5px solid var(--coin);
+  border-radius: 999px;
+  color: var(--coin);
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+/* Until the logo's coin has flown in from the hero, the stage is empty (HomeComponent sets .waiting) */
+.coin.waiting { visibility: hidden; }
+.coin.waiting .face { scale: 0.7; }
+.coin.waiting .rim { opacity: 0; }
+
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .stage { order: -1; width: min(72vw, 38svh); }
+  .run { margin-top: 18px; gap: 20px; }
+  .try { margin-top: 18px; }
+  .live .step { min-height: 13em; }
+  .live .slip { inset: 14% -10% auto; font-size: 0.9375rem; }
+  .tag { left: 78%; font-size: 0.9375rem; }
+  .tag b { font-size: 1.1875rem; }
+}

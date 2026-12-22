@@ -17,6 +17,21 @@ def test_indian_enhance_story_endpoint(client):
     assert len(data["recommended_itemized_breakdown"]) >= 3
     assert len(data["transparency_tips"]) > 0
 
+def test_story_draft_does_not_invent_facts(client):
+    """The draft is published in the organiser's name, so gaps must stay blank and claims must not be added."""
+    notes = "My sister Pooja needs an appendectomy in Delhi."
+    res = client.post("/api/ai/enhance-story", json={
+        "category": "MEDICAL", "goal_amount": 500000.0, "rough_notes": notes, "beneficiary_name": "Pooja",
+    })
+    assert res.status_code == 200
+    data = res.json()
+    draft = data["structured_story"]
+    assert notes in draft
+    assert "₹[amount]" in draft
+    assert all(line["estimated_amount"] == 0 for line in data["recommended_itemized_breakdown"])
+    for claim in ("verified", "every single rupee", "exhausted", "urgent", "prayers", "###", "**"):
+        assert claim not in draft.lower()
+
 def test_indian_cost_benchmark_endpoint(client):
     payload = {
         "category": "MEDICAL",

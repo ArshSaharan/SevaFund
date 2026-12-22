@@ -1,4 +1,4 @@
-def test_create_and_auto_verify_indian_campaign(client, make_user):
+def test_create_and_auto_verify_indian_campaign(client, make_user, approve):
     _, headers = make_user()
     payload = {
         "title": "Supporting Rohit's Pediatric Heart Surgery at Narayana Health",
@@ -43,13 +43,14 @@ def test_create_and_auto_verify_indian_campaign(client, make_user):
     campaign_id = data["id"]
 
     # Test get campaign
-    get_res = client.get(f"/api/campaigns/{campaign_id}")
+    get_res = client.get(f"/api/campaigns/{campaign_id}", headers=headers)
     assert get_res.status_code == 200
     assert get_res.json()["id"] == campaign_id
     assert get_res.json()["currency"] == "INR"
 
-    # Test list campaigns
-    list_res = client.get("/api/campaigns")
+    # Test list campaigns: only approved ones are listed
+    approve(campaign_id)
+    list_res = client.get("/api/campaigns", params={"limit": 100})
     assert list_res.status_code == 200
     items = list_res.json()["items"]
     assert any(c["id"] == campaign_id for c in items)
@@ -76,6 +77,6 @@ def test_campaign_verification_endpoint(client, make_user):
     assert "risk_level" in vdata
     assert "dimension_scores" in vdata
 
-    audit_res = client.get(f"/api/campaigns/{campaign_id}/audit")
+    audit_res = client.get(f"/api/campaigns/{campaign_id}/audit", headers=headers)
     assert audit_res.status_code == 200
     assert audit_res.json()["campaign_id"] == campaign_id

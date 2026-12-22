@@ -1,6 +1,6 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Float, Text, Boolean, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
+from app.clock import utcnow
 from app.database import Base
 
 class Donation(Base):
@@ -33,7 +33,7 @@ class Donation(Base):
     gateway_payment_id = Column(String(128), nullable=True)
     gateway_signature = Column(String(256), nullable=True)
     
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
 
     # Relationships
     campaign = relationship("Campaign", back_populates="donations")

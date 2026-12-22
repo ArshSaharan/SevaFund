@@ -1,57 +1,51 @@
-import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnDestroy, inject } from '@angular/core';
-import { gsap, isBrowser, prefersReducedMotion, SplitText } from './gsap';
+import { AfterViewInit, Directive, ElementRef, NgZone, OnDestroy, inject } from '@angular/core';
+import { SplitText, gsap, reducedMotion } from './motion';
+
+/** Unlit words stay readable: at least 3:1 against every background it is used on, as large text needs. */
+const UNLIT = 0.5;
 
 /**
- * Scroll-scrubbed "read-along" text: each word brightens from a faint ghost to
- * full ink as the paragraph travels up the viewport. Scrolling back dims it again.
+ * Text that lights up word by word as it is scrolled through, and dims again on the way back. For plain text only.
  *
- *   <p class="display-md" appScrubText>When a family faces a bill…</p>
+ * Screen readers get an unsplit copy: a paragraph can't have an aria-label, which is how SplitText names split headings,
+ * and the separate words would be read one at a time.
  */
-@Directive({
-  selector: '[appScrubText]',
-  standalone: true,
-})
+@Directive({ selector: '[appScrubText]', host: { 'data-motion': '' } })
 export class ScrubTextDirective implements AfterViewInit, OnDestroy {
-  @Input() scrubStart = 'top 82%';
-  @Input() scrubEnd = 'bottom 48%';
-  @Input() scrubFrom = 0.14;
-
-  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private zone = inject(NgZone);
-  private ctx?: gsap.Context;
+  private split?: SplitText;
+  private copy?: HTMLElement;
 
   ngAfterViewInit(): void {
-    if (!isBrowser || prefersReducedMotion()) return;
-
-    const el = this.host.nativeElement;
-
+    if (reducedMotion()) return;
+    this.copy = document.createElement('p');
+    this.copy.className = 'sr-only';
+    this.copy.textContent = this.host.textContent!.replace(/\s+/g, ' ').trim();
+    this.host.after(this.copy);
+    this.host.setAttribute('aria-hidden', 'true');
     this.zone.runOutsideAngular(() => {
-      this.ctx = gsap.context(() => {
-        SplitText.create(el, {
-          type: 'words',
-          autoSplit: true,
-          onSplit: (self: SplitText) =>
-            gsap.fromTo(
-              self.words,
-              { opacity: this.scrubFrom },
-              {
-                opacity: 1,
-                ease: 'none',
-                stagger: 0.1,
-                scrollTrigger: {
-                  trigger: el,
-                  start: this.scrubStart,
-                  end: this.scrubEnd,
-                  scrub: 0.6,
-                },
-              },
-            ),
-        });
-      }, el);
+      this.split = SplitText.create(this.host, {
+        type: 'words',
+        aria: 'none',
+        autoSplit: true,
+        onSplit: (self) =>
+          gsap.fromTo(
+            self.words,
+            { opacity: UNLIT },
+            {
+              opacity: 1,
+              ease: 'none',
+              stagger: 0.1,
+              scrollTrigger: { trigger: this.host, start: 'top 80%', end: 'bottom 45%', scrub: 0.5 },
+            },
+          ),
+      });
     });
   }
 
   ngOnDestroy(): void {
-    this.ctx?.revert();
+    this.split?.revert();
+    this.copy?.remove();
   }
 }

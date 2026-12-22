@@ -1,10 +1,13 @@
 import datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, model_validator
+from pydantic_core import PydanticKnownError
+
+from app.schemas.money import MAX_RUPEES, Rupees, RupeesOrZero
 
 class DonationCreate(BaseModel):
-    amount: float = Field(..., gt=0, description="Donation amount in Indian Rupees (INR - ₹)")
-    tip_amount: float = Field(default=0.0, ge=0, description="Optional voluntary platform tip")
+    amount: Rupees = Field(..., description="Donation amount in Indian Rupees (INR - ₹)")
+    tip_amount: RupeesOrZero = Field(default=0.0, description="Optional voluntary platform tip")
     donor_name: Optional[str] = "Kind Supporter"
     donor_email: Optional[str] = None
     donor_phone: Optional[str] = Field(None, description="10-digit Indian mobile number")
@@ -19,9 +22,16 @@ class DonationCreate(BaseModel):
 
 class CreateGatewayOrderRequest(BaseModel):
     campaign_id: int
-    amount: float = Field(..., gt=0)
-    tip_amount: float = Field(default=0.0, ge=0)
+    amount: Rupees
+    tip_amount: RupeesOrZero = 0.0
     currency: str = "INR"
+
+    @model_validator(mode="after")
+    def total_in_range(self):
+        # A webhook records the paid total as one amount, so the total has to be an acceptable amount as well.
+        if self.amount + self.tip_amount > MAX_RUPEES:
+            raise PydanticKnownError("less_than_equal", {"le": MAX_RUPEES})
+        return self
 
 class CreateGatewayOrderResponse(BaseModel):
     order_id: str
@@ -32,27 +42,17 @@ class CreateGatewayOrderResponse(BaseModel):
     campaign_title: str
     beneficiary_name: Optional[str] = None
 
-class DonationResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class PublicDonationResponse(BaseModel):
+    """One line of the public list of donors.  Payment and contact details are for the donor and the moderators only,
+    even when the donor gave their name: a UPI ID also identifies someone who asked to be anonymous."""
 
     id: int
     campaign_id: int
-    donor_id: Optional[int] = None
     donor_name: str
     amount: float
-    tip_amount: float
-    fee_amount: float
-    net_amount: float
     currency: str = "INR"
-    payment_method: str
-    upi_id: Optional[str] = None
-    tax_exemption_80g_number: Optional[str] = None
     support_message: Optional[str] = None
     is_anonymous: bool
-    payment_status: str
-    transaction_ref: Optional[str] = None
-    gateway_order_id: Optional[str] = None
-    gateway_payment_id: Optional[str] = None
     created_at: datetime.datetime
 
 class DonationReceipt(BaseModel):

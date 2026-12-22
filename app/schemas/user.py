@@ -1,10 +1,23 @@
 import datetime
-from typing import Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated, Optional
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic_core import PydanticKnownError
+
+BCRYPT_BYTES = 72
+
+
+def _fits_the_hash(password: str) -> str:
+    """bcrypt takes 72 bytes and refuses more.  That is 72 plain letters, or 24 in Devanagari."""
+    if len(password.encode("utf-8", "surrogatepass")) > BCRYPT_BYTES:
+        raise PydanticKnownError("string_too_long", {"max_length": BCRYPT_BYTES})
+    return password
+
+
+NewPassword = Annotated[str, Field(min_length=6, description="At least 6 characters"), AfterValidator(_fits_the_hash)]
 
 class UserRegister(BaseModel):
     email: str
-    password: str = Field(..., min_length=6, description="Password must be at least 6 characters")
+    password: NewPassword
     full_name: str = Field(..., min_length=2)
     avatar_url: Optional[str] = None
     phone_number: Optional[str] = None

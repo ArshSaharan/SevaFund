@@ -1,0 +1,70 @@
+<section class="scene" #scene aria-labelledby="journey-title">
+  <div class="pin">
+    <app-guilloche [weave]="5" [at]="0.5" [spread]="0.8"></app-guilloche>
+    <div class="container grid">
+      <div class="words">
+        <h2 id="journey-title">Follow {{ rupees(amount()) }}</h2>
+
+        <div class="run">
+          <span class="line" aria-hidden="true"><i></i></span>
+          <ol class="steps">
+            <li class="step now">
+              <h3>You pay {{ rupees(amount()) }}</h3>
+              <p>Razorpay’s window opens on this site. Use UPI, a card or netbanking. You don’t need an account.</p>
+            </li>
+            <li class="step">
+              <h3>Razorpay keeps {{ rupees(fee()) }}</h3>
+              <p>That is its 2% charge plus GST, cut from the coin at its true size. SevaFund keeps nothing.</p>
+            </li>
+            <li class="step">
+              <h3>It goes on the record</h3>
+              <p>Once Razorpay confirms the payment, it appears on the fundraiser’s page and you get a reference number.</p>
+            </li>
+            <li class="step">
+              <h3>{{ rupees(net()) }} is held, then handed on</h3>
+              <p>
+                The organiser asks for a payout to their bank account or the hospital’s. We hold every request for review,
+                and block payouts from any fundraiser that has been flagged or rejected.
+              </p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="try">
+          <label class="form-label" for="fee-amount">Try another amount</label>
+          <app-amount-field fieldId="fee-amount" [max]="10000000" [amount]="amount()" (amountChange)="setAmount($event)"></app-amount-field>
+          <a routerLink="/how-it-works" fragment="fees" class="text-link">All the fees</a>
+        </div>
+      </div>
+
+      <div class="stage" aria-hidden="true">
+        <svg class="mark" viewBox="0 0 100 100">
+          <path class="hook-a" [attr.d]="hookA"></path>
+          <path class="hook-b" [attr.d]="hookB"></path>
+        </svg>
+
+        <div class="slip">
+          <p class="slip-row slip-head"><span>Donations</span></p>
+          <p class="slip-row"><i class="dot"></i><span>You</span><b>{{ rupees(amount()) }}</b></p>
+          <p class="slip-row"><span>Payment</span><b class="ok">Confirmed by Razorpay</b></p>
+          <p class="slip-row"><span>Reference number</span><b>On your receipt</b></p>
+        </div>
+
+        <div class="coin" #coin>
+          <svg viewBox="-12 -12 124 124">
+            <path class="body" [attr.d]="body"></path>
+            <path class="rim" [attr.d]="bodyRim"></path>
+            <g class="slice"><path class="body" [attr.d]="slice"></path><path class="rim" [attr.d]="sliceRim"></path></g>
+            <circle class="body whole" cx="50" cy="50" r="50"></circle>
+          </svg>
+          <span class="face face-full">{{ rupees(amount()) }}</span>
+          <span class="face face-net">{{ rupees(net()) }}</span>
+        </div>
+
+        <p class="tag tag-fee"><b>{{ rupees(fee()) }}</b> Razorpay</p>
+        <p class="tag tag-zero"><b>₹0</b> SevaFund</p>
+        <p class="held">Held for review</p>
+      </div>
+    </div>
+  </div>
+</section>

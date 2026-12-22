@@ -1,0 +1,73 @@
+<!-- The night drive: the header opens straight onto the road -->
+<section class="drive field" aria-labelledby="drive-title" appUnderHeader>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="stars" aria-hidden="true"></div>
+
+  <div class="container drive-head">
+    <p class="eyebrow" appReveal="fade">How it works</p>
+    <h1 id="drive-title" class="drive-title" appSplit [splitOnLoad]="true" [splitDelay]="0.15">From a hospital estimate to a settled bill</h1>
+    <p class="drive-lede" appReveal [revealDelay]="0.45">
+      Six stops on the road from a family’s request to a paid hospital bill. Scroll, and ride along with the money.
+    </p>
+    <div class="drive-actions" appReveal [revealDelay]="0.6">
+      <a routerLink="/create" class="btn btn-primary btn-lg" appMagnetic>Start a fundraiser</a>
+      <a routerLink="/campaigns" class="btn btn-outline btn-lg">Explore fundraisers</a>
+    </div>
+    <p class="scroll-cue" aria-hidden="true"><span class="cue-wheel"></span>Scroll to start the journey</p>
+  </div>
+
+  <div class="container road-container">
+    <h2 class="sr-only">The six steps</h2>
+    <app-road-story [stops]="steps"></app-road-story>
+  </div>
+</section>
+
+<!-- Two sides -->
+<section class="section sides" aria-labelledby="sides-title">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Two sides of the same rupee</p>
+      <h2 id="sides-title" class="display-md" appTextReveal="flip">Built for the people who give and the people who ask</h2>
+    </div>
+
+    <div class="sides-grid" appReveal="scale" [revealStagger]="0.15">
+      <article class="side donors">
+        <p class="side-kicker">For donors</p>
+        <h3 class="side-title">Give with proof, not hope.</h3>
+        <ul class="side-list">
+          <li *ngFor="let p of donorPoints">{{ p }}</li>
+        </ul>
+        <a routerLink="/campaigns" class="btn btn-primary">Explore causes</a>
+      </article>
+
+      <article class="side organisers">
+        <p class="side-kicker">For organisers</p>
+        <h3 class="side-title">Ask once, clearly, and be believed.</h3>
+        <ul class="side-list">
+          <li *ngFor="let p of organiserPoints">{{ p }}</li>
+        </ul>
+        <a routerLink="/create" class="btn btn-ink">Start a fundraiser</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section faq" aria-labelledby="faq-title">
+  <div class="container faq-grid">
+    <div class="faq-head">
+      <p class="eyebrow">Questions</p>
+      <h2 id="faq-title" class="display-md" appTextReveal="flip">Asked often, answered plainly</h2>
+      <p class="lede">Anything else? Every fundraiser page shows its checks, its hospital and its updates.</p>
+    </div>
+    <div class="faq-list" appReveal [revealStagger]="0.06">
+      <details class="faq-item" *ngFor="let f of faqs">
+        <summary>
+          <span>{{ f.q }}</span>
+          <span class="faq-icon" aria-hidden="true"></span>
+        </summary>
+        <p>{{ f.a }}</p>
+      </details>
+    </div>
+  </div>
+</section>

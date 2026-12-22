@@ -1,5 +1,5 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Boolean, DateTime
+from app.clock import utcnow
 from app.database import Base
 
 class OTPRecord(Base):
@@ -11,4 +11,4 @@ class OTPRecord(Base):
     attempts = Column(Integer, default=0, nullable=False)
     is_verified = Column(Boolean, default=False, nullable=False)
     expires_at = Column(DateTime, nullable=False)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)

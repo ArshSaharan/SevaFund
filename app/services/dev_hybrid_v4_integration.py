@@ -16,7 +16,6 @@ Gemini: the integration never calls the Gemini API.  It uses an offline scripted
 whose answer is passed through the frozen hybrid-v2 client parser.  With the default mode 'off' Gemini is not run, and
 hybrid v4 never approves.  Grounding is checked against the full text of the uploaded documents.
 """
-import datetime
 import json
 from datetime import date
 from typing import List, Optional
@@ -24,6 +23,7 @@ from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.clock import utcnow
 from app.models.campaign import Campaign
 from app.models.dev_hybrid_v4 import DevHybridV4Record
 from app.services import rag
@@ -78,7 +78,7 @@ def _save(db: Session, campaign: Campaign, record: Record, decision_json: Option
     if decision_json is not None:
         row.decision_json = decision_json
     campaign.status = STATUS_FOR_STATE[record.state]
-    campaign.updated_at = datetime.datetime.utcnow()
+    campaign.updated_at = utcnow()
 
 
 # ------------------------------------------------------------------ case building
@@ -159,7 +159,7 @@ async def assess_and_record(db: Session, campaign: Campaign) -> Record:
     if existing is not None and existing.state in KEEP_ON_REVERIFY:
         _save(db, campaign, existing)
         return existing
-    reference = (campaign.created_at or datetime.datetime.utcnow()).date()
+    reference = (campaign.created_at or utcnow()).date()
     case = campaign_case(campaign, reference)
     chunks = [{"title": d["title"], "text": d["content"]} for d in case["documents"] if d["content"].strip()]
     decision = assess_case(case, await gemini_outcome(case, chunks, reference), chunks, reference)
@@ -181,7 +181,7 @@ def add_confirmation(db: Session, campaign: Campaign, body, verifier) -> Record:
     if verifier.id == campaign.creator_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "The campaign creator cannot record its own confirmations.")
     record = _record_or_404(db, campaign)
-    case = campaign_case(campaign, (campaign.created_at or datetime.datetime.utcnow()).date())
+    case = campaign_case(campaign, (campaign.created_at or utcnow()).date())
     confirmation = Confirmation(check=Check(body.check), outcome=ConfirmationOutcome(body.outcome),
                                 contact_source=ContactSource(body.contact_source),
                                 contact_reference=body.contact_reference or "", verifier_id=f"user-{verifier.id}",

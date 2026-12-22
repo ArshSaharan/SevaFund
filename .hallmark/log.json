@@ -1,0 +1,30 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Narrative Workflow, catalogue first",
+  "theme": "brand",
+  "axes": "light/roman-serif/warm",
+  "hero": "Settled",
+  "nav": "kept",
+  "footer": "kept",
+  "imagery": "the liquid-metal seal (brand mark); campaign covers from the API",
+  "photos": [],
+  "entry": "none on the hero; one fade-up on the live causes",
+  "fingerprint": "Numbered|Asymmetric spans|Hairline|Solid|Tightly cropped|Fade-up stagger",
+  "sections": [
+   "Hero (seal)",
+   "Grid (live causes)",
+   "Statement (why)",
+   "Steps (follow one rupee, a diagram per stage)",
+   "Split (choose a cause, switchboard)"
+  ],
+  "signature": "the liquid-metal seal on a night panel",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "SevaFund landing page: medical crowdfunding in India, donors give to verified causes",
+  "date": "2026-11-25"
+ }
+]

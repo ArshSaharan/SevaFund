@@ -1,10 +1,16 @@
+import hmac
+import time
 from typing import Optional
 from fastapi import Depends, HTTPException, Header, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.user import User
-from app.services.security import decode_access_token
+from app.services.security import decode_access_token, password_mark
+
+MODERATOR_ROLES = ("ADMIN", "TRUST_REVIEWER")
+# A stolen moderator token opens donors' details and approves fundraisers, so it lasts a working day, not a week.
+MODERATOR_SESSION_SECONDS = 12 * 60 * 60
 
 def get_current_user_optional(
     authorization: Optional[str] = Header(None),
@@ -12,7 +18,7 @@ def get_current_user_optional(
 ) -> Optional[User]:
     """
     Extracts and validates user from Authorization: Bearer <token>.
-    Supports standard JWT tokens and legacy 'user_<id>' for backward compatibility.
+    Only JWTs signed by this server identify anyone; every other token is treated as signed out.
     """
     if not authorization:
         return None
@@ -24,24 +30,17 @@ def get_current_user_optional(
     if not token:
         return None
 
-    # 1. Try decoding standard JWT
     payload = decode_access_token(token)
     if payload and "sub" in payload:
         try:
             user_id = int(payload["sub"])
             user = db.query(User).filter(User.id == user_id).first()
-            if user:
-                return user
+            # Tokens issued before this mark existed don't carry it; they expire within 7 days of the update.
+            if user and ("pwd" not in payload or hmac.compare_digest(str(payload["pwd"]), password_mark(user.hashed_password))):
+                too_old = user.role in MODERATOR_ROLES and time.time() - payload["iat"] > MODERATOR_SESSION_SECONDS
+                return None if too_old else user
         except (ValueError, TypeError):
             pass
-
-    # 2. Legacy fallback token scheme (user_<id>)
-    if token.startswith("user_"):
-        try:
-            user_id = int(token.replace("user_", ""))
-            return db.query(User).filter(User.id == user_id).first()
-        except ValueError:
-            return None
 
     return None
 
@@ -82,7 +81,7 @@ def require_trust_reviewer_or_admin(
     """
     Requires either TRUST_REVIEWER or ADMIN role.
     """
-    if current_user.role not in ["ADMIN", "TRUST_REVIEWER"]:
+    if current_user.role not in MODERATOR_ROLES:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Forbidden: Moderator or Administrator access required."

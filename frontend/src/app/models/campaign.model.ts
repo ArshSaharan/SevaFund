@@ -65,7 +65,19 @@ export interface Campaign {
 export interface CampaignUpdate {
   id: number;
   campaign_id: number;
+  /** Matches the backend's UpdateResponse */
+  title?: string;
   content: string;
+  image_url?: string | null;
+  receipt_evidence_url?: string | null;
+  created_at: string;
+}
+
+/** GET /campaigns/:id/audit */
+export interface CampaignAudit {
+  overall_score: number;
+  dimensions: { plausibility: number; specificity: number; red_flag_score: number; documentation: number };
+  summary?: string;
   created_at: string;
 }
 
@@ -154,6 +166,20 @@ export interface DonationReceipt {
   receipt_message?: string;
 }
 
+/** One row of GET /campaigns/:id/donations. */
+export interface CampaignDonation {
+  donor_name: string;
+  amount: number;
+  created_at: string;
+  support_message?: string | null;
+  /** Set only on the row added locally after a donation. */
+  message?: string;
+}
+
+/** Lists the API sends either bare or wrapped in an object. */
+export type CampaignQueue = Campaign[] | { campaigns?: Campaign[]; items?: Campaign[] };
+export type CampaignDonations = CampaignDonation[] | { donations?: CampaignDonation[]; items?: CampaignDonation[] };
+
 export interface CreateGatewayOrderResponse {
   order_id: string;
   amount: number;
@@ -190,6 +216,19 @@ export interface AdminDonationItem {
   transaction_ref?: string;
   gateway_order_id?: string;
   gateway_payment_id?: string;
+  created_at: string;
+}
+
+/** One row of GET /admin/audit-logs. */
+export interface AuditLogEntry {
+  id: number;
+  admin_id: number;
+  action: string;
+  target_id: number;
+  previous_status?: string;
+  new_status?: string;
+  reason?: string;
+  ip_address?: string;
   created_at: string;
 }
 

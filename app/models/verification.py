@@ -1,6 +1,6 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
+from app.clock import utcnow
 from app.database import Base
 
 class VerificationAudit(Base):
@@ -26,7 +26,7 @@ class VerificationAudit(Base):
     # Human Trust & Safety Admin Review
     admin_notes = Column(Text, nullable=True)
     reviewed_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
 
     # Relationships
     campaign = relationship("Campaign", back_populates="verifications")

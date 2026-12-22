@@ -1,14 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { StoryEnhanceResponse, VerificationResult, BenchmarkComparison } from '../models/campaign.model';
+import { environment } from '../../environments/environment';
+import { ProofDocument, StoryEnhanceResponse, VerificationResult, BenchmarkComparison } from '../models/campaign.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api/ai';
+  private apiUrl = `${environment.apiUrl}/ai`;
 
   /**
    * Calls the backend AI story enhancement endpoint.
@@ -46,22 +47,17 @@ export class AiService {
     beneficiary_type?: string;
     city?: string;
     state?: string;
-    documents?: any[];
+    documents?: ProofDocument[];
   }): Observable<VerificationResult> {
     return this.http.post<VerificationResult>(`${this.apiUrl}/verify-request`, data);
   }
 
-  uploadProofDocument(file: File, docType = 'OTHER'): Observable<{
-    doc_type: string;
-    title: string;
-    file_url: string;
-    verified: boolean;
-  }> {
+  uploadProofDocument(file: File, docType = 'OTHER'): Observable<ProofDocument> {
     const form = new FormData();
     form.append('file', file);
     form.append('doc_type', docType);
     form.append('title', file.name);
-    return this.http.post<any>('http://localhost:8000/api/documents/upload', form);
+    return this.http.post<ProofDocument>(`${environment.apiUrl}/documents/upload`, form);
   }
 
   checkCostBenchmark(category: string, description: string, requestedAmount: number): Observable<BenchmarkComparison> {

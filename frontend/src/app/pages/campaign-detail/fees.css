@@ -1,0 +1,5 @@
+/* Who gets what out of a donation: shared by the form and the receipt */
+.fees { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.fees div { display: flex; justify-content: space-between; gap: 16px; padding-block: 5px; color: var(--ink-2); }
+.fees dd { text-align: right; overflow-wrap: anywhere; }
+.fees .net { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--ink); font-weight: 600; color: var(--ink); }

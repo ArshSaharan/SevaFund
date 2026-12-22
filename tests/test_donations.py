@@ -1,4 +1,4 @@
-def test_indian_donation_via_upi_and_80g_receipt(client, make_user, fake_razorpay):
+def test_indian_donation_via_upi_and_80g_receipt(client, make_user, approve, fake_razorpay):
     _, organiser = make_user()
     # 1. Create Indian campaign
     c_res = client.post("/api/campaigns", json={
@@ -12,6 +12,7 @@ def test_indian_donation_via_upi_and_80g_receipt(client, make_user, fake_razorpa
     }, headers=organiser)
     assert c_res.status_code == 201
     campaign_id = c_res.json()["id"]
+    approve(campaign_id)
 
     # 2. Make UPI donation of ₹2,000 with ₹100 tip and PAN card for 80G tax exemption
     donation_payload = {
@@ -70,7 +71,7 @@ def test_indian_donation_via_upi_and_80g_receipt(client, make_user, fake_razorpa
     assert rec_res.json()["transaction_ref"] == ref
     assert rec_res.json()["currency"] == "INR"
 
-def test_razorpay_gateway_order_and_admin_donation_ledger(client, db_session, make_user, fake_razorpay):
+def test_razorpay_gateway_order_and_admin_donation_ledger(client, db_session, make_user, approve, fake_razorpay):
     _, organiser = make_user()
     from app.models.user import User
     from app.services.security import hash_password, create_access_token
@@ -113,6 +114,7 @@ def test_razorpay_gateway_order_and_admin_donation_ledger(client, db_session, ma
     }, headers=organiser)
     assert c_res.status_code == 201
     campaign_id = c_res.json()["id"]
+    approve(campaign_id)
 
     # 3. Create payment gateway order
     order_res = client.post("/api/donations/create-order", json={

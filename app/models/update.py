@@ -1,6 +1,6 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
+from app.clock import utcnow
 from app.database import Base
 
 class CampaignUpdate(Base):
@@ -14,7 +14,7 @@ class CampaignUpdate(Base):
     image_url = Column(String(512), nullable=True)
     receipt_evidence_url = Column(String(512), nullable=True)
     
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
     
     # Relationships
     campaign = relationship("Campaign", back_populates="updates")

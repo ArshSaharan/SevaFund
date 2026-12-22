@@ -1,5 +1,6 @@
 import json
 import datetime
+from app.clock import utcnow
 from app.database import SessionLocal, engine, Base
 from app.models.user import User
 from app.models.campaign import Campaign
@@ -23,7 +24,16 @@ def seed_password(name: str) -> str:
     return value
 
 
+def refuse_on_a_real_server() -> None:
+    """Seeding deletes every table first."""
+    env = os.getenv("APP_ENV", "").strip().lower()
+    if env != "development" and (env or engine.dialect.name != "sqlite"):
+        raise SystemExit("Refusing to seed: this deletes every fundraiser, donation and account in DATABASE_URL. "
+                         "If this really is a development database, set APP_ENV=development.")
+
+
 def seed():
+    refuse_on_a_real_server()
     user_password, admin_password = seed_password("SEED_USER_PASSWORD"), seed_password("SEED_ADMIN_PASSWORD")
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
@@ -92,7 +102,7 @@ We will be posting hospital billing receipts after every single cycle. Every con
         current_amount=845000.0,
         currency="INR",
         donor_count=320,
-        cover_image_url="https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=1200&q=80",
+        cover_image_url=None,
         country="IN",
         state="Maharashtra",
         city="Mumbai",
@@ -109,7 +119,7 @@ We will be posting hospital billing receipts after every single cycle. Every con
         authenticity_score=94.5,
         risk_level="LOW",
         ai_recommendation="AUTO_APPROVE",
-        ai_verified_at=datetime.datetime.utcnow() - datetime.timedelta(days=10)
+        ai_verified_at=utcnow() - datetime.timedelta(days=10)
     )
 
     # 3. Campaign 2: Kerala Emergency Flood Relief (Wayanad, Kerala)
@@ -134,7 +144,7 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         current_amount=380000.0,
         currency="INR",
         donor_count=195,
-        cover_image_url="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80",
+        cover_image_url=None,
         country="IN",
         state="Kerala",
         city="Wayanad",
@@ -149,7 +159,7 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         authenticity_score=89.0,
         risk_level="LOW",
         ai_recommendation="AUTO_APPROVE",
-        ai_verified_at=datetime.datetime.utcnow() - datetime.timedelta(days=4)
+        ai_verified_at=utcnow() - datetime.timedelta(days=4)
     )
 
     # 4. Campaign 3: Flagged / Borderline Review (Needs Hospital Estimate)
@@ -163,7 +173,7 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         current_amount=0.0,
         currency="INR",
         donor_count=0,
-        cover_image_url="https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=1200&q=80",
+        cover_image_url=None,
         country="IN",
         state="Uttar Pradesh",
         city="Lucknow",
@@ -176,7 +186,7 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         authenticity_score=48.0,
         risk_level="HIGH",
         ai_recommendation="FLAG_FOR_REVIEW",
-        ai_verified_at=datetime.datetime.utcnow() - datetime.timedelta(days=1)
+        ai_verified_at=utcnow() - datetime.timedelta(days=1)
     )
 
     # 5. Campaign 4: Scam Pattern (Personal UPI, Fake Ayurvedic Miracle Cure)
@@ -203,7 +213,7 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         authenticity_score=11.0,
         risk_level="CRITICAL",
         ai_recommendation="REJECT",
-        ai_verified_at=datetime.datetime.utcnow()
+        ai_verified_at=utcnow()
     )
 
     db.add_all([c1, c2, c3, c4])
@@ -253,8 +263,8 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         campaign_id=c1.id,
         title="Aarav Finished Cycle 1 Chemotherapy at Tata Memorial!",
         content="Dear supporters, Aarav tolerated his first induction chemo cycle well. Dr. Advani mentioned his blast cell count is dropping. Thank you all for your heartfelt blessings and UPI contributions!",
-        image_url="https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80",
-        created_at=datetime.datetime.utcnow() - datetime.timedelta(days=3)
+        image_url=None,
+        created_at=utcnow() - datetime.timedelta(days=3)
     )
     db.add(u1)
 

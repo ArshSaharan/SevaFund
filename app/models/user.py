@@ -1,6 +1,6 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Boolean, DateTime
 from sqlalchemy.orm import relationship
+from app.clock import utcnow
 from app.database import Base
 
 class User(Base):
@@ -17,8 +17,8 @@ class User(Base):
     is_identity_verified = Column(Boolean, default=False)
     is_email_verified = Column(Boolean, default=False)
     is_phone_verified = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
     campaigns = relationship("Campaign", back_populates="creator", cascade="all, delete-orphan")

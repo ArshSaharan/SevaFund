@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 TMP = Path(tempfile.mkdtemp(prefix="sevafund-hybrid-v4-demo-"))
-os.environ.update({"DATABASE_URL": f"sqlite:///{TMP / 'demo.db'}", "GEMINI_API_KEY": "", "SEVAFUND_DEV_HYBRID_V4": "1",
+os.environ.update({"APP_ENV": "development", "DATABASE_URL": f"sqlite:///{TMP / 'demo.db'}", "GEMINI_API_KEY": "", "SEVAFUND_DEV_HYBRID_V4": "1",
                    "SEVAFUND_DEV_HYBRID_V4_GEMINI": "mock-approve"})
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import app.routers.documents as documents  # noqa: E402
 import app.services.rag as rag  # noqa: E402
+from app.clock import utcnow  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.user import User  # noqa: E402
@@ -71,7 +72,7 @@ def install_demo_razorpay() -> DemoRazorpay:
     settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET = demo.key_id, demo.key_secret
     importlib.import_module("app.services.payment_service").get_gateway = lambda: demo
     return demo
-TODAY = datetime.datetime.utcnow().date()
+TODAY = utcnow().date()
 
 
 def d(days):

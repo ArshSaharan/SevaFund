@@ -9,6 +9,7 @@ from app.models.update import CampaignUpdate
 from app.models.user import User
 from app.schemas.update import UpdateCreate, UpdateResponse
 from app.routers.auth import get_current_user
+from app.services.campaign_access import visible_campaign
 
 router = APIRouter(tags=["Campaign Updates"])
 
@@ -40,11 +41,7 @@ def post_campaign_update(
     return update_obj
 
 @router.get("/campaigns/{campaign_id}/updates", response_model=List[UpdateResponse])
-def list_campaign_updates(campaign_id: int, db: Session = Depends(get_db)):
-    campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
-    if not campaign:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-
+def list_campaign_updates(campaign_id: int, _: Campaign = Depends(visible_campaign), db: Session = Depends(get_db)):
     updates = (
         db.query(CampaignUpdate)
         .filter(CampaignUpdate.campaign_id == campaign_id)

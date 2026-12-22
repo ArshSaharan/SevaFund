@@ -151,6 +151,16 @@ def test_a_random_signing_key_is_accepted():
     assert security.require_signing_key(key) == key
 
 
+def test_application_refuses_to_start_when_no_key_is_set_at_all(tmp_path):
+    """The variable is missing from the environment and there is no .env: the fallback in app/config.py must not count."""
+    env = {k: v for k, v in os.environ.items() if k != "SECRET_KEY"}
+    env["DATABASE_URL"] = f"sqlite:///{tmp_path / 'startup.db'}"
+    proc = subprocess.run([sys.executable, "-c", "import dotenv; dotenv.load_dotenv = lambda *a, **k: False; import app.main"],
+                          cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+    assert proc.returncode != 0 and "SECRET_KEY is not set. Refusing to start" in proc.stderr
+    assert CONFIG_DEFAULT_KEY not in proc.stderr + proc.stdout and not (tmp_path / "startup.db").exists()
+
+
 @pytest.mark.parametrize("key_kind", ["empty", "public_default", "placeholder", "strong"])
 def test_application_refuses_to_start_with_an_insecure_key(tmp_path, key_kind):
     key = {"empty": "", "public_default": CONFIG_DEFAULT_KEY, "placeholder": "REPLACE_ME_with_a_random_secret_DO_NOT_USE",

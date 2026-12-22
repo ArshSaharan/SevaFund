@@ -22,6 +22,8 @@ for _name in sorted(n for n in _names if CREDENTIAL_NAME.search(n)):
     os.environ[_name] = ""
 # Isolated tests sign tokens with a fresh random key, never the developer's .env key or a public default.
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)
+os.environ["APP_ENV"] = "development"                             # tests/test_deployment.py covers production
+os.environ["CORS_ALLOWED_ORIGINS"] = "https://site.test"            # a made-up site, whatever the developer's .env allows
 os.environ["DATABASE_URL"] = "sqlite:///./test_crowdfund.db"     # the application engine never opens crowdfund.db
 
 import pytest
@@ -44,6 +46,23 @@ def no_live_gemini(monkeypatch):
     monkeypatch.setattr(ai_verifier, "api_key", "")
     from app.services.ai_assistant import ai_assistant
     monkeypatch.setattr(ai_assistant, "api_key", "")
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """All tests come from one made-up address, so each starts with nothing counted."""
+    from app.services.rate_limit import RateLimit
+    for limit in RateLimit.every:
+        limit.clear()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """On GitHub every test must run: one that is skipped there would look like one that passed."""
+    report = yield
+    if report.skipped and os.environ.get("CI"):
+        report.outcome, report.longrepr = "failed", f"{item.nodeid} was skipped. Tests may not be skipped in CI."
+    return report
 
 
 class _ExternalHTTPBlocked:
@@ -157,6 +176,16 @@ def make_user(db_session):
         db_session.refresh(user)
         return user, {"Authorization": f"Bearer {create_access_token({'sub': str(user.id), 'role': user.role})}"}
     return _make
+
+
+@pytest.fixture
+def approve(client, make_user):
+    """Publishes a fundraiser the only way there is: an administrator approves it."""
+    def _approve(campaign_id):
+        _, admin = make_user("ADMIN")
+        res = client.post(f"/api/admin/campaigns/{campaign_id}/decision", json={"decision": "APPROVE"}, headers=admin)
+        assert res.status_code == 200 and res.json()["status"] == "ACTIVE"
+    return _approve
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -6,12 +6,13 @@ from sqlalchemy import desc
 
 from app.config import settings
 from app.database import get_db
+from app.services import rate_limit
 from app.services import dev_hybrid_v4_flag  # development-only hybrid v4 integration; OFF unless SEVAFUND_DEV_HYBRID_V4=1
 from app.models.campaign import Campaign
 from app.models.donation import Donation
 from app.schemas.donation import (
     DonationCreate,
-    DonationResponse,
+    PublicDonationResponse,
     DonationReceipt,
     CreateGatewayOrderRequest,
     CreateGatewayOrderResponse
@@ -19,12 +20,14 @@ from app.schemas.donation import (
 from app.services.payment_service import (payment_service, PaymentAlreadyRecorded, PaymentRejected,
                                           PaymentUnavailable)
 from app.routers.auth import get_current_user_optional
+from app.services.campaign_access import visible_campaign
 
 router = APIRouter(tags=["Donations & Indian Payments"])
 
 @router.post("/donations/create-order", response_model=CreateGatewayOrderResponse)
 def create_payment_order(
     req: CreateGatewayOrderRequest,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
@@ -46,8 +49,15 @@ def create_payment_order(
         if blocked:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=blocked)
 
+    # The site hides the form for these; this is what actually stops the payment. /donate has no such check on purpose:
+    # its donor has already paid, for an order that could only be created while the fundraiser was published.
+    if campaign.status != "ACTIVE":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="A moderator has not approved this fundraiser, so it cannot receive donations.")
+
     if (req.currency or "INR").upper() != "INR":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only INR payments are supported.")
+    rate_limit.PAYMENTS.use(rate_limit.network(request))         # each one is a request to Razorpay and a stored row
     try:
         order_info = payment_service.create_gateway_order(db, campaign, req.amount, req.tip_amount)
     except PaymentUnavailable as e:
@@ -116,16 +126,13 @@ def make_donation(
         receipt_message=f"Dhanyavaad! Your donation has been securely received via {donation.payment_method} and credited to the campaign.{tax_note}"
     )
 
-@router.get("/campaigns/{campaign_id}/donations", response_model=List[DonationResponse])
+@router.get("/campaigns/{campaign_id}/donations", response_model=List[PublicDonationResponse])
 def list_campaign_donations(
     campaign_id: int,
     limit: int = Query(20, ge=1, le=100),
+    _: Campaign = Depends(visible_campaign),
     db: Session = Depends(get_db)
 ):
-    campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
-    if not campaign:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-
     donations = (
         db.query(Donation)
         .filter(Donation.campaign_id == campaign_id, Donation.payment_status == "COMPLETED")
@@ -134,31 +141,19 @@ def list_campaign_donations(
         .all()
     )
 
-    results = []
-    for d in donations:
-        display_name = "Anonymous Supporter" if d.is_anonymous else d.donor_name
-        results.append(
-            DonationResponse(
-                id=d.id,
-                campaign_id=d.campaign_id,
-                donor_id=None if d.is_anonymous else d.donor_id,
-                donor_name=display_name,
-                amount=d.amount,
-                tip_amount=d.tip_amount,
-                fee_amount=d.fee_amount,
-                net_amount=d.net_amount,
-                currency="INR",
-                payment_method=d.payment_method,
-                upi_id=d.upi_id,
-                tax_exemption_80g_number=d.tax_exemption_80g_number,
-                support_message=d.support_message,
-                is_anonymous=d.is_anonymous,
-                payment_status=d.payment_status,
-                transaction_ref=d.transaction_ref,
-                created_at=d.created_at
-            )
+    return [
+        PublicDonationResponse(
+            id=d.id,
+            campaign_id=d.campaign_id,
+            donor_name="Anonymous Supporter" if d.is_anonymous else d.donor_name,
+            amount=d.amount,
+            currency="INR",
+            support_message=d.support_message,
+            is_anonymous=d.is_anonymous,
+            created_at=d.created_at
         )
-    return results
+        for d in donations
+    ]
 
 @router.get("/donations/{transaction_ref}", response_model=DonationReceipt)
 def get_donation_receipt(transaction_ref: str, db: Session = Depends(get_db)):

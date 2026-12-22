@@ -1,6 +1,8 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { DraftSaveService } from './draft-save.service';
 
 export interface User {
   id: number;
@@ -34,32 +36,46 @@ export interface SignInMethods {
   phone_otp: boolean;
 }
 
+/** In storage while the last session was ended by the server, so that other tabs can tell that from signing out. */
+const ENDED_BY_SERVER = 'sevafund_session_ended';
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api/auth';
+  private drafts = inject(DraftSaveService);
+  private apiUrl = `${environment.apiUrl}/auth`;
 
   currentUser = signal<User | null>(null);
   token = signal<string | null>(localStorage.getItem('sevafund_token'));
+  /** True when nobody is signed in because the server stopped accepting the token, not because they signed out. */
+  readonly endedByServer = signal(false);
   isAuthenticated = computed(() => !!this.currentUser());
   isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
 
   constructor() {
-    const savedUser = localStorage.getItem('sevafund_user');
-    if (savedUser) {
-      try {
-        this.currentUser.set(JSON.parse(savedUser));
-      } catch (e) {
-        localStorage.removeItem('sevafund_user');
-      }
-    }
-    // Verify token validity on boot
+    this.readSavedUser();
+    // Another tab signed out or changed account: this one must not keep showing the previous person.
+    const followOtherTabs = (event: StorageEvent) => {
+      if (event.key && event.key !== 'sevafund_token' && event.key !== 'sevafund_user') return;
+      this.readSavedSession();
+    };
+    // A page the browser kept aside and shows again ("Back") heard nothing in the meantime.
+    const catchUp = (event: PageTransitionEvent) => {
+      if (event.persisted) this.readSavedSession();
+    };
+    window.addEventListener('storage', followOtherTabs);
+    window.addEventListener('pageshow', catchUp);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('storage', followOtherTabs);
+      window.removeEventListener('pageshow', catchUp);
+    });
+    // Check the saved token once this service exists: the auth interceptor injects it, so calling the API from inside
+    // the constructor is a circular dependency that failed every time and signed people out on each refresh.
     if (this.token()) {
-      this.fetchProfile().subscribe({
-        error: () => this.logout()
-      });
+      // A refused token signs the person out in error.interceptor.ts.
+      queueMicrotask(() => this.fetchProfile().subscribe({ error: () => undefined }));
     }
   }
 
@@ -100,22 +116,57 @@ export class AuthService {
   }
 
   fetchProfile(): Observable<User> {
+    const askedWith = this.token();
     return this.http.get<User>(`${this.apiUrl}/me`).pipe(
       tap(user => {
+        if (this.token() !== askedWith) return;       // signed out or changed account while this was under way
         this.currentUser.set(user);
         localStorage.setItem('sevafund_user', JSON.stringify(user));
       })
     );
   }
 
+  /** The person signs out: nothing of theirs stays in this browser, the unsent fundraiser included. */
   logout() {
+    const user = this.currentUser();
+    if (user) this.drafts.clear(user.id);
+    localStorage.removeItem(ENDED_BY_SERVER);
+    this.dropSession(false);
+  }
+
+  /** The session can't go on, though nobody asked to sign out. Their draft waits for them to sign in again. */
+  endSession() {
+    localStorage.setItem(ENDED_BY_SERVER, '1');
+    this.dropSession(true);
+  }
+
+  private dropSession(endedByServer: boolean) {
+    this.endedByServer.set(endedByServer);
     this.currentUser.set(null);
     this.token.set(null);
     localStorage.removeItem('sevafund_token');
     localStorage.removeItem('sevafund_user');
   }
 
+  private readSavedSession() {
+    this.token.set(localStorage.getItem('sevafund_token'));
+    this.endedByServer.set(!this.token() && localStorage.getItem(ENDED_BY_SERVER) !== null);
+    this.readSavedUser();
+  }
+
+  private readSavedUser() {
+    let user: User | null = null;
+    try {
+      user = JSON.parse(localStorage.getItem('sevafund_user') ?? 'null');
+    } catch {
+      localStorage.removeItem('sevafund_user');
+    }
+    this.currentUser.set(this.token() ? user : null);
+  }
+
   private handleAuthSuccess(res: TokenResponse) {
+    this.endedByServer.set(false);
+    localStorage.removeItem(ENDED_BY_SERVER);
     this.token.set(res.access_token);
     this.currentUser.set(res.user);
     localStorage.setItem('sevafund_token', res.access_token);

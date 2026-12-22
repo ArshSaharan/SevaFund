@@ -1,96 +1,116 @@
-<!-- Header -->
-<section class="page-hero">
-  <div class="container">
-    <p class="eyebrow" appReveal>How it works</p>
-    <h1 class="display-lg page-title" appSplit="words" [splitOnLoad]="true" [splitDelay]="0.1">
-      From a hospital estimate to a <em>settled bill.</em>
-    </h1>
-    <p class="lede" appReveal [revealDelay]="0.35">
-      Six steps, each one designed so that the people who give can see exactly what they are
-      giving to — and where it ends up.
-    </p>
-  </div>
-</section>
+<app-page-head heading="How it works, and what it costs" [weave]="4">
+  <p class="lede">From the hospital’s estimate to the payout, including the parts that take time.</p>
+</app-page-head>
 
-<!-- Timeline -->
-<section class="section timeline-section" aria-label="The six steps">
-  <div class="container">
-    <div class="timeline" #timeline>
-      <span class="spine" aria-hidden="true"><span class="spine-fill"></span></span>
-      <ol class="steps">
-
-      <li class="step" *ngFor="let s of steps; let i = index; let odd = odd" [class.right]="odd">
-        <span class="node" aria-hidden="true"></span>
-        <div class="step-card" [appReveal]="odd ? 'right' : 'left'">
-          <span class="step-num" aria-hidden="true">{{ (i + 1).toString().padStart(2, '0') }}</span>
-          <h2 class="step-title">{{ s.title }}</h2>
-          <p class="step-text">{{ s.text }}</p>
-          <ul class="step-tags">
-            <li *ngFor="let t of s.tags">{{ t }}</li>
-          </ul>
-          <a *ngIf="s.link" [routerLink]="s.link.path" class="text-link step-link">
-            {{ s.link.label }}
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </a>
-        </div>
+<section class="section" aria-labelledby="raise-title">
+  <div class="container split">
+    <h2 class="title" id="raise-title" appSplit>If you need to raise money</h2>
+    <ol appStepTrack>
+      <li>
+        <h3>Get the estimate in writing</h3>
+        <p>
+          Ask the hospital for an estimate on its letterhead, with the patient’s name and hospital ID (UHID). It is the
+          document that helps your fundraiser most.
+        </p>
       </li>
-      </ol>
+      <li>
+        <h3>Fill in the form</h3>
+        <p>
+          You’ll need an account. The form asks who the money is for, the hospital, the amount, and your account of what
+          happened. If writing is hard, a writing tool can turn your notes into a first draft. Read it and correct it
+          before you use it.
+        </p>
+      </li>
+      <li>
+        <h3>Add your documents</h3>
+        <p>PDF or text files up to 20 MB each. Donors can see which kinds of document you supplied, but can’t open them.</p>
+      </li>
+      <li>
+        <h3>Wait for a moderator</h3>
+        <p>
+          Software scores the fundraiser first, then a moderator approves it, rejects it or asks for more. It isn’t
+          listed until they approve it.
+        </p>
+      </li>
+      <li>
+        <h3>Share it</h3>
+        <p>The fundraiser’s page has a WhatsApp button and a link you can copy.</p>
+      </li>
+      <li>
+        <h3>Payouts</h3>
+        <p>
+          Money is paid to a bank account, either yours or the hospital’s. We hold each payout request for review, and it
+          can’t be more than has been raised.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="give-title">
+  <div class="container split">
+    <h2 class="title" id="give-title" appSplit>If you want to donate</h2>
+    <ol appStepTrack>
+      <li>
+        <h3>Read the fundraiser’s page</h3>
+        <p>Look at who it is for, the hospital, what the money covers, which documents were supplied and the updates.</p>
+      </li>
+      <li>
+        <h3>Pay through Razorpay</h3>
+        <p>
+          You can use UPI, a card or netbanking. You don’t need an account. We record the donation only after Razorpay
+          confirms the payment.
+        </p>
+      </li>
+      <li>
+        <h3>Keep the reference number</h3>
+        <p>It appears as soon as the payment is confirmed. Your donation also shows on the fundraiser’s page.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="section tinted" id="fees" aria-labelledby="fees-title">
+  <div class="container split">
+    <div>
+      <h2 class="title" id="fees-title" appSplit>Fees</h2>
+      <p class="under" appReveal>SevaFund takes nothing. Razorpay charges 2%, and GST of 18% is added to that charge.</p>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Examples of fees">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Donation</th>
+            <th scope="col" class="num">SevaFund</th>
+            <th scope="col" class="num">Razorpay</th>
+            <th scope="col" class="num">To the fundraiser</th>
+          </tr>
+        </thead>
+        <tbody appReveal [revealEach]="0.08">
+          @for (a of examples; track a) {
+            <tr>
+              <td>{{ rupees(a) }}</td>
+              <td class="num">₹0</td>
+              <td class="num" [appCount]="gatewayFee(a)"></td>
+              <td class="num" [appCount]="a - gatewayFee(a)"></td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
 
-<!-- Two sides -->
-<section class="section sides" aria-labelledby="sides-title">
-  <div class="container">
-    <p class="eyebrow">Two sides of the same rupee</p>
-    <h2 id="sides-title" class="display-md sides-title" appSplit>Built for the people who give — <em>and the people who ask.</em></h2>
-
-    <div class="sides-grid" appReveal="scale" [revealStagger]="0.15">
-      <article class="side donors">
-        <p class="side-kicker">For donors</p>
-        <h3 class="side-title">Give with proof, not hope.</h3>
-        <ul class="side-list">
-          <li *ngFor="let p of donorPoints">{{ p }}</li>
-        </ul>
-        <a routerLink="/campaigns" class="btn btn-primary">Explore causes</a>
-      </article>
-
-      <article class="side organisers">
-        <p class="side-kicker">For organisers</p>
-        <h3 class="side-title">Ask once, clearly — and be believed.</h3>
-        <ul class="side-list">
-          <li *ngFor="let p of organiserPoints">{{ p }}</li>
-        </ul>
-        <a routerLink="/create" class="btn btn-ink">Start a fundraiser</a>
-      </article>
+<section class="section" aria-labelledby="q-title">
+  <div class="container split">
+    <h2 class="title" id="q-title" appSplit>Questions</h2>
+    <div class="faq" appReveal>
+      @for (f of faqs; track f) {
+        <details>
+          <summary>{{ f.q }}</summary>
+          <p>{{ f.a }}</p>
+        </details>
+      }
     </div>
   </div>
 </section>
-
-<!-- FAQ -->
-<section class="section faq" aria-labelledby="faq-title">
-  <div class="container faq-grid">
-    <div class="faq-head">
-      <p class="eyebrow">Questions</p>
-      <h2 id="faq-title" class="display-md" appSplit>Asked often, <em>answered plainly.</em></h2>
-    </div>
-    <div class="faq-list" appReveal [revealStagger]="0.06">
-      <details class="faq-item" *ngFor="let f of faqs">
-        <summary>
-          <span>{{ f.q }}</span>
-          <span class="faq-icon" aria-hidden="true"></span>
-        </summary>
-        <p>{{ f.a }}</p>
-      </details>
-    </div>
-  </div>
-</section>
-
-<app-next-chapter
-  link="/trust"
-  number="03"
-  title="Trust & safety"
-  description="Inside the verifier: four weighted checks and a human in the loop."
-></app-next-chapter>
