@@ -41,13 +41,13 @@ import { SignInDialogComponent } from './sign-in-dialog.component';
 
           <a routerLink="/create" class="btn btn-primary btn-sm start">Start a fundraiser</a>
 
-          <button type="button" class="btn btn-outline btn-sm menu-toggle" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-menu">
+          <button type="button" #menuToggle class="btn btn-outline btn-sm menu-toggle" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-menu">
             {{ menuOpen() ? 'Close' : 'Menu' }}
           </button>
         </div>
       </div>
 
-      <app-mobile-navigation *ngIf="menuOpen()" (closed)="closeMenu()" (signIn)="signInDialog.open()"></app-mobile-navigation>
+      <app-mobile-navigation *ngIf="menuOpen()" (closed)="closeMenu()" (signIn)="menuToggle.focus(); signInDialog.open()"></app-mobile-navigation>
     </header>
 
     <app-sign-in-dialog #signInDialog></app-sign-in-dialog>

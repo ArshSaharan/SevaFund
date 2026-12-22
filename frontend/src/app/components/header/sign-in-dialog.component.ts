@@ -1,13 +1,16 @@
-import { AfterViewChecked, Component, NgZone, computed, inject, signal } from '@angular/core';
-import { NgIf } from '@angular/common';
+import { AfterViewChecked, Component, ElementRef, NgZone, ViewChild, computed, inject, signal } from '@angular/core';
+import { NgFor, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '../../errors/api-error';
 import { AuthService, SignInMethods } from '../../services/auth.service';
 import { GoogleCredential, googleIdentity, loadGoogleIdentity } from '../../services/google-identity';
 import { ThemeService } from '../../services/theme.service';
 import { DialogComponent } from '../dialog/dialog.component';
+import { KeepFocusDirective } from '../dialog/keep-focus.directive';
 
 const GOOGLE_CLIENT_ID = '716731888527-pjc53ng4c8kbvrptjg1962o07mqge508.apps.googleusercontent.com';
+
+type AuthMethod = 'OTP' | 'GOOGLE' | 'EMAIL';
 
 /**
  * Signing in, or creating an account, by email, Google or a code sent to a phone. Call open() to show it.
@@ -16,7 +19,7 @@ const GOOGLE_CLIENT_ID = '716731888527-pjc53ng4c8kbvrptjg1962o07mqge508.apps.goo
 @Component({
   selector: 'app-sign-in-dialog',
   standalone: true,
-  imports: [DialogComponent, FormsModule, NgIf],
+  imports: [DialogComponent, FormsModule, KeepFocusDirective, NgFor, NgIf],
   template: `
     <app-dialog *ngIf="showing()" labelledBy="auth-title" closeLabel="Close sign-in" (closed)="close()">
       <div class="auth-card-header">
@@ -24,19 +27,31 @@ const GOOGLE_CLIENT_ID = '716731888527-pjc53ng4c8kbvrptjg1962o07mqge508.apps.goo
         <p>You need an account to start a fundraiser. You can donate without one.</p>
       </div>
 
-      <div class="auth-tabs" role="tablist">
-        <button type="button" role="tab" class="tab-btn" [class.active]="authMethod === 'EMAIL'" [attr.aria-selected]="authMethod === 'EMAIL'" (click)="authMethod = 'EMAIL'">Email</button>
-        <button *ngIf="signInMethods().google" type="button" role="tab" class="tab-btn" [class.active]="authMethod === 'GOOGLE'" [attr.aria-selected]="authMethod === 'GOOGLE'" (click)="authMethod = 'GOOGLE'">Google</button>
-        <button type="button" role="tab" class="tab-btn" [class.active]="authMethod === 'OTP'" [attr.aria-selected]="authMethod === 'OTP'" (click)="authMethod = 'OTP'">Mobile</button>
+      <div class="auth-tabs" role="tablist" aria-label="How to sign in" #tabList>
+        <ng-container *ngFor="let tab of tabs">
+          <button
+            *ngIf="tab.value !== 'GOOGLE' || signInMethods().google"
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [id]="'auth-tab-' + tab.value"
+            [class.active]="authMethod === tab.value"
+            [attr.aria-selected]="authMethod === tab.value"
+            [attr.aria-controls]="authMethod === tab.value ? 'auth-panel' : null"
+            [attr.tabindex]="authMethod === tab.value ? 0 : -1"
+            (click)="authMethod = tab.value"
+            (keydown)="moveTab($event)"
+          >{{ tab.label }}</button>
+        </ng-container>
       </div>
 
       <!-- Mobile OTP -->
-      <div class="auth-body" *ngIf="authMethod === 'OTP'">
+      <div class="auth-body" role="tabpanel" id="auth-panel" [attr.aria-labelledby]="'auth-tab-' + authMethod" *ngIf="authMethod === 'OTP'">
         <div class="notice warn" *ngIf="phoneUnavailable()" role="status">
           Phone verification is temporarily unavailable. Please sign in with your email and password.
-          <button type="button" class="text-link" (click)="authMethod = 'EMAIL'">Use email &amp; password</button>
+          <button type="button" class="text-link" (click)="authMethod = 'EMAIL'; focusOn('auth-email')">Use email &amp; password</button>
         </div>
-        <div *ngIf="!otpSent() && !phoneUnavailable()">
+        <form *ngIf="!otpSent() && !phoneUnavailable()" (ngSubmit)="requestOtp()">
           <label class="form-label" for="auth-phone">Indian mobile number</label>
           <div class="phone-input-wrap">
             <span class="phone-prefix">+91</span>
@@ -45,25 +60,26 @@ const GOOGLE_CLIENT_ID = '716731888527-pjc53ng4c8kbvrptjg1962o07mqge508.apps.goo
               type="tel"
               class="input phone-input"
               [(ngModel)]="phoneNumber"
+              name="phone"
               placeholder="98765 43210"
               maxlength="10"
               autocomplete="tel"
             />
           </div>
           <button
-            type="button"
+            type="submit"
             class="btn btn-primary btn-full mt-4"
-            (click)="requestOtp()"
+            appKeepFocus
             [disabled]="otpLoading() || !phoneNumber || phoneNumber.length < 10"
           >
             {{ otpLoading() ? 'Sending…' : 'Send code' }}
           </button>
-        </div>
+        </form>
 
-        <div *ngIf="otpSent()" class="otp-stage">
+        <form *ngIf="otpSent()" class="otp-stage" (ngSubmit)="submitOtp()">
           <div class="otp-notice">
             <span>Code sent to <strong>+91 {{ phoneNumber }}</strong></span>
-            <button type="button" class="text-link" (click)="otpSent.set(false)">Change number</button>
+            <button type="button" class="text-link" (click)="otpSent.set(false); focusOn('auth-phone')">Change number</button>
           </div>
 
           <label class="form-label" for="auth-otp">6-digit verification code</label>
@@ -72,6 +88,7 @@ const GOOGLE_CLIENT_ID = '716731888527-pjc53ng4c8kbvrptjg1962o07mqge508.apps.goo
             type="text"
             class="input otp-input"
             [(ngModel)]="otpCode"
+            name="otp"
             placeholder="••••••"
             maxlength="6"
             inputmode="numeric"
@@ -79,22 +96,22 @@ const GOOGLE_CLIENT_ID = '716731888527-pjc53ng4c8kbvrptjg1962o07mqge508.apps.goo
           />
 
           <label class="form-label mt-3" for="auth-otp-name">Full name (optional for new accounts)</label>
-          <input id="auth-otp-name" type="text" class="input" [(ngModel)]="fullName" placeholder="Your full name" />
+          <input id="auth-otp-name" type="text" class="input" [(ngModel)]="fullName" name="full_name" placeholder="Your full name" autocomplete="name" />
 
           <button
-            type="button"
+            type="submit"
             class="btn btn-primary btn-full mt-4"
-            (click)="submitOtp()"
+            appKeepFocus
             [disabled]="otpLoading() || !otpCode || otpCode.length < 4"
           >
             {{ otpLoading() ? 'Verifying…' : 'Sign in' }}
           </button>
 
-        </div>
+        </form>
       </div>
 
       <!-- Google -->
-      <div class="auth-body" *ngIf="authMethod === 'GOOGLE'">
+      <div class="auth-body" role="tabpanel" id="auth-panel" [attr.aria-labelledby]="'auth-tab-' + authMethod" *ngIf="authMethod === 'GOOGLE'">
         <div class="google-auth-container">
           <p class="google-intro">Sign in with your Google account.</p>
           <div id="google-signin-btn" class="google-btn-box"></div>
@@ -103,27 +120,26 @@ const GOOGLE_CLIENT_ID = '716731888527-pjc53ng4c8kbvrptjg1962o07mqge508.apps.goo
       </div>
 
       <!-- Email / password -->
-      <div class="auth-body" *ngIf="authMethod === 'EMAIL'">
+      <form class="auth-body" role="tabpanel" id="auth-panel" [attr.aria-labelledby]="'auth-tab-' + authMethod" *ngIf="authMethod === 'EMAIL'" (ngSubmit)="submitEmailAuth()">
         <label class="form-label" for="auth-email">Email address</label>
-        <input id="auth-email" type="email" class="input" [(ngModel)]="email" placeholder="name@example.com" autocomplete="email" />
+        <input id="auth-email" type="email" class="input" [(ngModel)]="email" name="email" placeholder="name@example.com" autocomplete="email" />
 
         <label class="form-label mt-3" for="auth-password">Password</label>
-        <input id="auth-password" type="password" class="input" [(ngModel)]="password" placeholder="••••••••" autocomplete="current-password" />
+        <input id="auth-password" type="password" class="input" [(ngModel)]="password" name="password" placeholder="••••••••" [attr.autocomplete]="isRegisterMode ? 'new-password' : 'current-password'" />
 
         <ng-container *ngIf="isRegisterMode">
           <label class="form-label mt-3" for="auth-name">Your full name</label>
-          <input id="auth-name" type="text" class="input" [(ngModel)]="fullName" placeholder="Enter your full name" />
+          <input id="auth-name" type="text" class="input" [(ngModel)]="fullName" name="full_name" placeholder="Enter your full name" autocomplete="name" />
         </ng-container>
 
-        <button type="button" class="btn btn-primary btn-full mt-4" (click)="submitEmailAuth()" [disabled]="emailLoading()">
+        <button type="submit" class="btn btn-primary btn-full mt-4" appKeepFocus [disabled]="emailLoading()">
           {{ emailLoading() ? 'Please wait…' : (isRegisterMode ? 'Create account' : 'Sign in') }}
         </button>
 
         <div class="auth-toggle-row mt-3">
-          <span *ngIf="!isRegisterMode">New to SevaFund? <button type="button" class="text-link" (click)="isRegisterMode = true">Create an account</button></span>
-          <span *ngIf="isRegisterMode">Already registered? <button type="button" class="text-link" (click)="isRegisterMode = false">Sign in</button></span>
+          <span>{{ isRegisterMode ? 'Already registered?' : 'New to SevaFund?' }} <button type="button" class="text-link" (click)="isRegisterMode = !isRegisterMode">{{ isRegisterMode ? 'Sign in' : 'Create an account' }}</button></span>
         </div>
-      </div>
+      </form>
 
       <div class="notice error mt-3" *ngIf="authError()" role="alert">{{ authError() }}</div>
     </app-dialog>
@@ -166,7 +182,13 @@ export class SignInDialogComponent implements AfterViewChecked {
   private ngZone = inject(NgZone);
 
   readonly showing = signal(false);
-  authMethod: 'OTP' | 'GOOGLE' | 'EMAIL' = 'EMAIL';
+  authMethod: AuthMethod = 'EMAIL';
+  readonly tabs: { value: AuthMethod; label: string }[] = [
+    { value: 'EMAIL', label: 'Email' },
+    { value: 'GOOGLE', label: 'Google' },
+    { value: 'OTP', label: 'Mobile' },
+  ];
+  @ViewChild('tabList') private tabList?: ElementRef<HTMLElement>;
 
   // OTP state
   phoneNumber = '';
@@ -255,6 +277,23 @@ export class SignInDialogComponent implements AfterViewChecked {
     this.showing.set(false);
   }
 
+  /** The arrow keys, Home and End move between the tabs; Tab goes on to the fields. */
+  moveTab(event: KeyboardEvent): void {
+    const tabs = Array.from(this.tabList!.nativeElement.querySelectorAll<HTMLElement>('[role=tab]'));
+    const at = tabs.indexOf(event.target as HTMLElement);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: -1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const tab = tabs.at(to % tabs.length)!;
+    tab.click();
+    tab.focus();
+  }
+
+  /** For when a press replaces the control that was pressed. The field appears with the next render. */
+  focusOn(id: string): void {
+    setTimeout(() => document.getElementById(id)?.focus());
+  }
+
   requestOtp(): void {
     this.otpLoading.set(true);
     this.authError.set('');
@@ -262,6 +301,7 @@ export class SignInDialogComponent implements AfterViewChecked {
       next: () => {
         this.otpSent.set(true);
         this.otpLoading.set(false);
+        this.focusOn('auth-otp');
       },
       error: (err) => {
         this.otpLoading.set(false);
