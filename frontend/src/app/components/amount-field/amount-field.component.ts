@@ -23,6 +23,7 @@ import { FormsModule } from '@angular/forms';
       [attr.max]="max"
       [required]="required"
       [ngModel]="amount"
+      [ngModelOptions]="{ standalone: true }"
       (ngModelChange)="amountChange.emit($event)"
     />
   `,

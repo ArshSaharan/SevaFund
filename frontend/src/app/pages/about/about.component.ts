@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { RevealDirective, ScrubTextDirective } from '../../animation';
@@ -70,6 +70,7 @@ import { HAS_CONTACT, SITE } from '../../shared/site-info';
       </div>
     </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .opening { max-width: 21em; margin-bottom: 1.2em; font-family: var(--font-display); font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.5rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.18; }
     .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 40px clamp(32px, 5vw, 72px); align-items: start; }

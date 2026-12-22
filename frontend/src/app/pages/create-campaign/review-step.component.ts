@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { categoryLabel, rupees } from '../../shared/campaign-format';
@@ -69,6 +69,7 @@ import { CreateFormService } from './create-form.service';
     </section>
   `,
   styleUrl: './form-part.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 20px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
     .result ul { padding-left: 1.2em; color: var(--ink-2); }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -168,6 +168,7 @@ import { VerificationRecordComponent } from './verification-record.component';
       }
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .state { min-height: 70vh; padding-block: calc(var(--navbar-height) + 72px) 64px; }
     .state h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }

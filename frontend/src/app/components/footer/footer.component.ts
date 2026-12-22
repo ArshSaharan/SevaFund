@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LogoComponent } from '../logo/logo.component';
 import { gsap, reducedMotion } from '../../animation';
@@ -72,6 +72,7 @@ import { HAS_CONTACT, SITE } from '../../shared/site-info';
       <p class="wordmark" #wordmark aria-hidden="true">@for (l of letters; track $index) {<span>{{ l }}</span>}</p>
     </footer>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .foot { overflow: clip; font-size: 1rem; }
 

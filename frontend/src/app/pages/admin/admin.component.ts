@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, ViewChild, effect, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { rupees } from '../../shared/campaign-format';
@@ -76,6 +76,7 @@ import { ModerationQueueService } from './moderation-queue.service';
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .admin-page { min-height: 80vh; padding-block: calc(var(--navbar-height) + 60px) var(--section-y); }
     .admin-page h1 { font-size: clamp(2.25rem, 1.8rem + 1.6vw, 3.25rem); }

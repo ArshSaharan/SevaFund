@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { RevealDirective } from '../../animation';
 import { SITE } from '../../shared/site-info';
@@ -10,6 +10,7 @@ import { SITE } from '../../shared/site-info';
 @Component({
   selector: 'app-privacy',
   imports: [PageHeadComponent, RevealDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-page-head heading="What we collect, and who sees it" [weave]="7">
       <p class="lede">A plain description of what this site does with your details.</p>

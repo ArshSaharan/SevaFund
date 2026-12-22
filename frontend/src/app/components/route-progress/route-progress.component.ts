@@ -1,4 +1,4 @@
-import { Component, DestroyRef, NgZone, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 
 /**
@@ -9,6 +9,7 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Rout
   selector: 'app-route-progress',
   template: `<div class="route-progress" [class.is-active]="active()" [class.is-done]="done()"
                   [style.transform]="'scaleX(' + progress() + ')'" aria-hidden="true"></div>`,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .route-progress {
       position: fixed;

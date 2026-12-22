@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { CountUpDirective, FillDirective, RevealDirective, SplitTextDirective } from '../../animation';
 import { SITE } from '../../shared/site-info';
@@ -11,6 +11,7 @@ import { SITE } from '../../shared/site-info';
   selector: 'app-trust',
   imports: [PageHeadComponent, CountUpDirective, FillDirective, RevealDirective, SplitTextDirective],
   templateUrl: './trust.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './trust.component.css',
 })
 export class TrustComponent {

@@ -32,6 +32,7 @@ const listed = new Intl.ListFormat('en', { type: 'conjunction' });
 /**
  * Everything the "Start a fundraiser" form knows, and what it asks of the server.
  * The page provides it, so each visit gets its own and the parts can come and go without losing anything.
+ * It holds the answers, not Angular's form, so the fields in each part are marked `standalone`.
  */
 @Injectable()
 export class CreateFormService implements OnDestroy {

@@ -1,4 +1,4 @@
-import { AfterViewChecked, Component, ElementRef, NgZone, ViewChild, computed, inject, signal } from '@angular/core';
+import { AfterViewChecked, ChangeDetectionStrategy, Component, ElementRef, NgZone, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '../../errors/api-error';
 import { AuthService, SignInMethods } from '../../services/auth.service';
@@ -149,6 +149,7 @@ type AuthMethod = 'OTP' | 'GOOGLE' | 'EMAIL';
       </app-dialog>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     @keyframes step-in { from { opacity: 0; transform: translateY(12px); } }
     .auth-body { animation: step-in 0.4s var(--ease-out); }

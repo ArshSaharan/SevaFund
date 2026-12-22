@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -153,6 +153,7 @@ import { plain } from './plain-words';
     </div>
   `,
   styleUrl: './admin-panels.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .donations-ledger-card { padding: 22px; animation: settle 0.5s var(--ease-out) backwards; }

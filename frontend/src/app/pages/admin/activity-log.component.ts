@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { apiErrorMessage } from '../../errors/api-error';
 import { AuditLogEntry } from '../../models/campaign.model';
@@ -62,6 +62,7 @@ import { plain } from './plain-words';
     </div>
   `,
   styleUrl: './admin-panels.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .audit-trail-card { padding: 22px; animation: settle 0.5s var(--ease-out) backwards; }

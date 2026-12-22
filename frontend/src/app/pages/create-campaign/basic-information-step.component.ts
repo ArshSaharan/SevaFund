@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BeneficiaryDetailsStepComponent } from './beneficiary-details-step.component';
 import { FundraisingGoalStepComponent } from './fundraising-goal-step.component';
@@ -14,7 +14,7 @@ import { CreateFormService } from './create-form.service';
 
       <div class="field">
         <label class="form-label" for="title">Title</label>
-        <input id="title" class="input" type="text" [(ngModel)]="state.form.title" name="title" required maxlength="255" />
+        <input id="title" class="input" type="text" [(ngModel)]="state.form.title" [ngModelOptions]="{ standalone: true }" name="title" required maxlength="255" />
         <span class="field-hint">Say who, what for and where. For example: “Heart surgery for my father at CMC Vellore”.</span>
       </div>
 
@@ -23,11 +23,12 @@ import { CreateFormService } from './create-form.service';
 
       <div class="field">
         <label class="form-label" for="short">Summary in one or two sentences</label>
-        <textarea id="short" class="input" rows="2" [(ngModel)]="state.form.short_description" name="short_description" maxlength="200" required></textarea>
+        <textarea id="short" class="input" rows="2" [(ngModel)]="state.form.short_description" [ngModelOptions]="{ standalone: true }" name="short_description" maxlength="200" required></textarea>
         <span class="field-hint">{{ state.form.short_description.length }} of 200 characters</span>
       </div>
     </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './form-part.css',
 })
 export class BasicInformationStepComponent {

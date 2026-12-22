@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { CountUpDirective, RevealDirective, SplitTextDirective, StepTrackDirective } from '../../animation';
 import { gatewayFee, rupees } from '../../shared/campaign-format';
@@ -7,6 +7,7 @@ import { gatewayFee, rupees } from '../../shared/campaign-format';
   selector: 'app-how-it-works',
   imports: [PageHeadComponent, CountUpDirective, RevealDirective, SplitTextDirective, StepTrackDirective],
   templateUrl: './how-it-works.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './how-it-works.component.css',
 })
 export class HowItWorksComponent {

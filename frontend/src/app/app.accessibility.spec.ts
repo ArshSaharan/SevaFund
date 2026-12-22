@@ -1,5 +1,5 @@
 import { HttpTestingController } from '@angular/common/http/testing';
-import { Component, Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Page, fundraiser, person, provideFakeServer, signedInAs } from '../testing/page';
@@ -10,18 +10,18 @@ import { AdminComponent } from './pages/admin/admin.component';
 import { CampaignListComponent } from './pages/campaign-list/campaign-list.component';
 import { CreateCampaignComponent } from './pages/create-campaign/create-campaign.component';
 
-@Component({ template: '<h1>A page</h1>' })
+@Component({ changeDetection: ChangeDetectionStrategy.Eager, template: '<h1>A page</h1>' })
 class SomePageComponent {}
 
-@Component({ template: '<h1>Another page</h1>' })
+@Component({ changeDetection: ChangeDetectionStrategy.Eager, template: '<h1>Another page</h1>' })
 class OtherPageComponent {}
 
-@Component({ imports: [KeepFocusDirective], template: '<button appKeepFocus [disabled]="busy">Save</button><input />' })
+@Component({ imports: [KeepFocusDirective], changeDetection: ChangeDetectionStrategy.Eager, template: '<button appKeepFocus [disabled]="busy">Save</button><input />' })
 class SavingComponent {
   busy = false;
 }
 
-@Component({ imports: [ScrubTextDirective], template: '<p appScrubText>Is the patient\n  real?</p>' })
+@Component({ imports: [ScrubTextDirective], changeDetection: ChangeDetectionStrategy.Eager, template: '<p appScrubText>Is the patient\n  real?</p>' })
 class ScrubComponent {}
 
 /** What people who use a keyboard or a screen reader depend on, beyond what the linter can see in a template. */

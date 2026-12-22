@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CountUpDirective } from '../../animation';
 import { AmountFieldComponent } from '../../components/amount-field/amount-field.component';
@@ -75,6 +75,7 @@ export type RecordedDonation = Extract<DonationOutcome, { kind: 'recorded' }>;
     </form>
   `,
   styleUrl: './fees.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
     form > .field-hint { margin-top: -6px; }

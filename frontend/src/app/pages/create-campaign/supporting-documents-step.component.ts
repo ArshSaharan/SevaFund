@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CreateFormService } from './create-form.service';
 
@@ -23,7 +23,7 @@ import { CreateFormService } from './create-form.service';
       <div class="pair">
         <div class="field">
           <label class="form-label" for="proof-document-type">Kind of document</label>
-          <select id="proof-document-type" class="input" [(ngModel)]="state.documentType" name="proof_document_type">
+          <select id="proof-document-type" class="input" [(ngModel)]="state.documentType" [ngModelOptions]="{ standalone: true }" name="proof_document_type">
             <option value="HOSPITAL_ESTIMATE">Hospital estimate or prescription</option>
             <option value="DISCHARGE_SUMMARY">Discharge summary or report</option>
             <option value="GOVERNMENT_ID">Government ID</option>
@@ -52,23 +52,24 @@ import { CreateFormService } from './create-form.service';
 
       <div class="field">
         <label class="form-label" for="photo">Link to a photo <span>(optional)</span></label>
-        <input id="photo" class="input" type="url" [(ngModel)]="state.form.cover_image_url" name="cover_image_url" />
+        <input id="photo" class="input" type="url" [(ngModel)]="state.form.cover_image_url" [ngModelOptions]="{ standalone: true }" name="cover_image_url" />
         <span class="field-hint">Use your own photo of the patient or the place. We don’t show stock pictures.</span>
       </div>
 
       <div class="pair">
         <div class="field">
           <label class="form-label" for="org">Your full name</label>
-          <input id="org" class="input" type="text" [(ngModel)]="state.form.organizer_name" name="organizer_name" autocomplete="name" required />
+          <input id="org" class="input" type="text" [(ngModel)]="state.form.organizer_name" [ngModelOptions]="{ standalone: true }" name="organizer_name" autocomplete="name" required />
         </div>
         <div class="field">
           <label class="form-label" for="orgp">Your mobile number</label>
-          <input id="orgp" class="input" type="tel" [(ngModel)]="state.form.organizer_phone" name="organizer_phone" autocomplete="tel" />
+          <input id="orgp" class="input" type="tel" [(ngModel)]="state.form.organizer_phone" [ngModelOptions]="{ standalone: true }" name="organizer_phone" autocomplete="tel" />
         </div>
       </div>
     </section>
   `,
   styleUrl: './form-part.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .files { list-style: none; }
     .files li { display: flex; justify-content: space-between; gap: 16px; padding-block: 10px; border-bottom: 1px solid var(--line); }

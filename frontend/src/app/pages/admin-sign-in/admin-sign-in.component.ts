@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
@@ -59,6 +59,7 @@ const NOT_A_MODERATOR = 'That email and password don’t match a moderator accou
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .admin-page { min-height: 80vh; padding-block: calc(var(--navbar-height) + 60px) var(--section-y); }
     .admin-page h1 { font-size: clamp(2.25rem, 1.8rem + 1.6vw, 3.25rem); }

@@ -1,4 +1,4 @@
-import { Component, NgZone, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, NgZone, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from './components/header/header.component';
 import { FooterComponent } from './components/footer/footer.component';
@@ -19,6 +19,7 @@ import { ThemeService } from './services/theme.service';
     </main>
     <app-footer></app-footer>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .main-content {
       display: block;
