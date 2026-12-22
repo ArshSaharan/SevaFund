@@ -43,7 +43,7 @@ def test_create_and_auto_verify_indian_campaign(client, make_user, approve):
     campaign_id = data["id"]
 
     # Test get campaign
-    get_res = client.get(f"/api/campaigns/{campaign_id}")
+    get_res = client.get(f"/api/campaigns/{campaign_id}", headers=headers)
     assert get_res.status_code == 200
     assert get_res.json()["id"] == campaign_id
     assert get_res.json()["currency"] == "INR"
@@ -77,6 +77,6 @@ def test_campaign_verification_endpoint(client, make_user):
     assert "risk_level" in vdata
     assert "dimension_scores" in vdata
 
-    audit_res = client.get(f"/api/campaigns/{campaign_id}/audit")
+    audit_res = client.get(f"/api/campaigns/{campaign_id}/audit", headers=headers)
     assert audit_res.status_code == 200
     assert audit_res.json()["campaign_id"] == campaign_id

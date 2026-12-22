@@ -33,8 +33,9 @@ import { SITE } from '../../shared/site-info';
 
           <h2 appReveal>When you start a fundraiser</h2>
           <p>
-            Everything in your story, plus the beneficiary’s name, the hospital and the place, is public. Please leave
-            out anything the patient would not want strangers to read.
+            Once a moderator approves it, everything in your story, plus the beneficiary’s name, the hospital and the
+            place, is public. Until then only you and our moderators can open it. Please leave out anything the patient
+            would not want strangers to read.
           </p>
           <p>
             The documents you upload are not public. Donors see only what kind of document it is. Our software reads them

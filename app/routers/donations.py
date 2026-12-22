@@ -19,6 +19,7 @@ from app.schemas.donation import (
 from app.services.payment_service import (payment_service, PaymentAlreadyRecorded, PaymentRejected,
                                           PaymentUnavailable)
 from app.routers.auth import get_current_user_optional
+from app.services.campaign_access import visible_campaign
 
 router = APIRouter(tags=["Donations & Indian Payments"])
 
@@ -126,12 +127,9 @@ def make_donation(
 def list_campaign_donations(
     campaign_id: int,
     limit: int = Query(20, ge=1, le=100),
+    _: Campaign = Depends(visible_campaign),
     db: Session = Depends(get_db)
 ):
-    campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
-    if not campaign:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-
     donations = (
         db.query(Donation)
         .filter(Donation.campaign_id == campaign_id, Donation.payment_status == "COMPLETED")

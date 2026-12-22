@@ -13,6 +13,7 @@ from app.schemas.campaign import CampaignCreate, CampaignUpdateSchema, CampaignR
 from app.schemas.ai import VerificationResult
 from app.services.ai_verifier import ai_verifier
 from app.services.auth_dependencies import get_current_user
+from app.services.campaign_access import PUBLIC_STATUSES, visible_campaign
 from app.services.document_access import own_documents
 from app.services import dev_hybrid_v4_flag  # development-only hybrid v4 integration; OFF unless SEVAFUND_DEV_HYBRID_V4=1
 
@@ -82,7 +83,7 @@ def list_campaigns(
 
     # Only what a moderator has approved is listed or searchable. The rest is their queue (GET /admin/flagged).
     listed = (status_filter or "ACTIVE").upper()
-    if listed not in ("ACTIVE", "PAUSED", "COMPLETED"):
+    if listed not in PUBLIC_STATUSES:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only moderators can list these fundraisers.")
     query = query.filter(Campaign.status == listed)
 
@@ -211,10 +212,7 @@ async def create_campaign(
     return format_campaign_response(campaign)
 
 @router.get("/{campaign_id}", response_model=PublicCampaignResponse)
-def get_campaign(campaign_id: int, db: Session = Depends(get_db)):
-    campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
-    if not campaign:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+def get_campaign(campaign: Campaign = Depends(visible_campaign)):
     return format_campaign_response(campaign)
 
 @router.put("/{campaign_id}", response_model=CampaignResponse)
@@ -318,11 +316,7 @@ async def verify_campaign(
     return ai_result
 
 @router.get("/{campaign_id}/audit", response_model=PublicAuditResponse)
-def get_campaign_latest_audit(campaign_id: int, db: Session = Depends(get_db)):
-    campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
-    if not campaign:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-
+def get_campaign_latest_audit(campaign_id: int, _: Campaign = Depends(visible_campaign), db: Session = Depends(get_db)):
     latest_audit = (
         db.query(VerificationAudit)
         .filter(VerificationAudit.campaign_id == campaign_id)

@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Page, fundraiser, person, provideFakeServer, signedInAs } from '../../../testing/page';
 import { Campaign } from '../../models/campaign.model';
+import { AuthService } from '../../services/auth.service';
 import { RazorpayOptions } from '../../services/razorpay-checkout';
 import { CampaignDetailComponent } from './campaign-detail.component';
 
@@ -116,6 +117,52 @@ describe('Fundraiser page', () => {
         expect(page.find('aside form')).toBeNull();
       });
     }
+
+    describe('while it waits for a moderator', () => {
+      const waiting = { status: 'PENDING_VERIFICATION', title: 'Waiting fundraiser' };
+      const hidden = { detail: 'Campaign not found' };
+
+      it('disappears when its organiser signs out, also from the tab’s title', async () => {
+        signedInAs(person());
+        await open(waiting);
+        expect(page.text('h1')).toContain('Waiting fundraiser');
+        TestBed.inject(AuthService).logout();
+        await page.settle();
+        expect(page.text()).not.toContain('Waiting fundraiser');
+        page.answer('/campaigns/1', hidden, 404);
+        expect(page.text()).toContain('couldn’t find this fundraiser');
+        expect(page.text()).toContain('sign in to see it');
+        expect(document.title).not.toContain('Waiting fundraiser');
+      });
+
+      it('appears when its organiser signs in', async () => {
+        await visit();
+        page.answer('/campaigns/1', hidden, 404);
+        TestBed.inject(AuthService).currentUser.set(person());
+        await page.settle();
+        page.answer('/campaigns/1', fundraiser(waiting));
+        expect(page.text('h1')).toContain('Waiting fundraiser');
+      });
+
+      it('ignores an answer that was still on its way to someone who has signed out', async () => {
+        signedInAs(person());
+        await visit();
+        const first = page.request('/campaigns/1');
+        TestBed.inject(AuthService).logout();
+        await page.settle();
+        expect(first.cancelled).toBeTrue();
+        page.answer('/campaigns/1', hidden, 404);
+        expect(page.text()).toContain('couldn’t find this fundraiser');
+      });
+    });
+
+    it('does not load a published fundraiser again when somebody signs in or out', async () => {
+      await open();
+      TestBed.inject(AuthService).currentUser.set(person());
+      await page.settle();
+      page.noRequest('/campaigns');
+      expect(page.text('h1')).toContain('Chemotherapy for Aarav');
+    });
 
     it('takes no donations for a score too low to be listed', async () => {
       await open({ ai_trust_score: 49 });

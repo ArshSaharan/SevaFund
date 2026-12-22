@@ -134,8 +134,8 @@ def payout(client, cid, headers, amount):
                              "account_number": "123456789012"})
 
 
-def status_of(client, cid):
-    return client.get(f"/api/campaigns/{cid}").json()["status"]
+def status_of(client, cid, headers):
+    return client.get(f"/api/campaigns/{cid}", headers=headers).json()["status"]
 
 
 # ------------------------------------------------------------------ flag off: production behaviour preserved
@@ -168,7 +168,7 @@ def test_flag_is_off_by_default_and_only_a_moderator_publishes(client, db_sessio
     assert client.get(f"/api/dev/hybrid-v4/campaigns/{campaign['id']}", headers=headers).status_code == 404
     assert donate(client, campaign["id"]).status_code == 400                      # not approved: no donations
     assert client.post(f"/api/campaigns/{campaign['id']}/verify", headers=headers).status_code == 200
-    assert status_of(client, campaign["id"]) == "PENDING_VERIFICATION"             # a score never publishes
+    assert status_of(client, campaign["id"], headers) == "PENDING_VERIFICATION"             # a score never publishes
     assert "/api/dev/hybrid-v4/campaigns/{campaign_id}" not in client.get("/openapi.json").json()["paths"]
 
 
@@ -180,12 +180,12 @@ def test_high_score_never_publishes_a_campaign(client, db_session, v4, high_scor
     cid = campaign["id"]
     assert campaign["status"] == "PENDING_VERIFICATION" and campaign["authenticity_score"] == 95.0
     assert client.post(f"/api/campaigns/{cid}/verify", headers=headers).status_code == 200
-    assert status_of(client, cid) == "PENDING_VERIFICATION"
+    assert status_of(client, cid, headers) == "PENDING_VERIFICATION"
     state = record(client, cid, admin)
     assert state["workflow_state"] == "ELIGIBLE_PENDING_CONFIRMATION" and state["automated_decision"] == "APPROVED"
     assert state["required_checks"] == ["BENEFICIARY", "INSTITUTION", "PAYMENT_DESTINATION", "AMOUNT"]
     res = client.post(f"/api/admin/campaigns/{cid}/decision", json={"decision": "APPROVE"}, headers=admin)
-    assert res.status_code == 409 and status_of(client, cid) == "PENDING_VERIFICATION"
+    assert res.status_code == 409 and status_of(client, cid, headers) == "PENDING_VERIFICATION"
 
 
 # ------------------------------------------------------------------ the complete workflow
@@ -198,7 +198,7 @@ def test_activation_needs_all_four_independent_confirmations(client, db_session,
     confirm_identity_checks(client, cid, reviewer)
     state = record(client, cid, admin)
     assert state["workflow_state"] == "ELIGIBLE_PENDING_CONFIRMATION" and state["activation"]["pending_checks"] == ["AMOUNT"]
-    assert status_of(client, cid) == "PENDING_VERIFICATION" and donate(client, cid).status_code == 400
+    assert status_of(client, cid, headers) == "PENDING_VERIFICATION" and donate(client, cid).status_code == 400
     assert confirm(client, cid, reviewer, "AMOUNT", stated_amount_inr=185000).status_code == 200
     state = record(client, cid, admin)
     assert state["campaign_status"] == "ACTIVE" and state["activation"]["activation_valid"]
@@ -214,7 +214,7 @@ def test_inflated_goal_is_stopped_at_the_amount_check_and_review_cannot_activate
     cid = create_legit(client, headers)["id"]
     confirm_identity_checks(client, cid, admin)
     assert confirm(client, cid, admin, "AMOUNT", stated_amount_inr=120000).status_code == 200    # issuer: Rs 1.2 lakh
-    assert status_of(client, cid) == "FLAGGED"
+    assert status_of(client, cid, headers) == "FLAGGED"
     res = client.post(f"/api/admin/campaigns/{cid}/decision", json={"decision": "APPROVE", "notes": "explained"},
                       headers=admin)
     assert res.status_code == 200 and res.json()["status"] == "PENDING_VERIFICATION"          # cleared, not activated
@@ -252,7 +252,7 @@ def test_a_contradicted_confirmation_flags_the_campaign(client, db_session, v4):
     _, admin = user(db_session, "ADMIN")
     cid = create_legit(client, headers)["id"]
     assert confirm(client, cid, admin, "PAYMENT_DESTINATION", "CONTRADICTED", "PLATFORM_KYC").status_code == 200
-    assert status_of(client, cid) == "FLAGGED" and donate(client, cid).status_code == 400
+    assert status_of(client, cid, headers) == "FLAGGED" and donate(client, cid).status_code == 400
 
 
 # ------------------------------------------------------------------ legitimate but incomplete
@@ -269,11 +269,11 @@ def test_missing_quotation_cannot_activate_until_assisted_review_and_four_confir
     assert donate(client, cid).status_code == 400
     assert client.post(f"/api/dev/hybrid-v4/campaigns/{cid}/assisted-cost-review", json={}, headers=headers).status_code == 403
     assert client.post(f"/api/dev/hybrid-v4/campaigns/{cid}/assisted-cost-review", json={}, headers=admin).status_code == 200
-    assert status_of(client, cid) == "PENDING_VERIFICATION"
+    assert status_of(client, cid, headers) == "PENDING_VERIFICATION"
     confirm_identity_checks(client, cid, admin)
-    assert status_of(client, cid) == "PENDING_VERIFICATION" and donate(client, cid).status_code == 400
+    assert status_of(client, cid, headers) == "PENDING_VERIFICATION" and donate(client, cid).status_code == 400
     assert confirm(client, cid, admin, "AMOUNT", stated_amount_inr=118000).status_code == 200
-    assert status_of(client, cid) == "ACTIVE" and donate(client, cid).status_code == 201
+    assert status_of(client, cid, headers) == "ACTIVE" and donate(client, cid).status_code == 201
 
 
 def test_missing_identity_or_need_gets_no_assisted_route_and_cannot_activate(client, db_session, v4):
@@ -287,7 +287,7 @@ def test_missing_identity_or_need_gets_no_assisted_route_and_cannot_activate(cli
     assert state["workflow_state"] == "NEEDS_MORE_INFORMATION" and state["manual_route"] is None
     assert client.post(f"/api/dev/hybrid-v4/campaigns/{cid}/assisted-cost-review", json={}, headers=admin).status_code == 409
     assert confirm(client, cid, admin, "AMOUNT", stated_amount_inr=48000).status_code == 409
-    assert status_of(client, cid) == "PENDING_VERIFICATION" and donate(client, cid).status_code == 400
+    assert status_of(client, cid, headers) == "PENDING_VERIFICATION" and donate(client, cid).status_code == 400
 
 
 # ------------------------------------------------------------------ Gemini: offline, never decisive on its own
@@ -297,7 +297,7 @@ def test_without_gemini_hybrid_v4_never_approves(client, db_session, v4):
     _, admin = user(db_session, "ADMIN")
     cid = create_legit(client, headers)["id"]
     assert record(client, cid, admin)["workflow_state"] == "VERIFICATION_ERROR"
-    assert status_of(client, cid) == "PENDING_VERIFICATION" and donate(client, cid).status_code == 400
+    assert status_of(client, cid, headers) == "PENDING_VERIFICATION" and donate(client, cid).status_code == 400
     v4.setenv("SEVAFUND_DEV_HYBRID_V4_GEMINI", "mock-approve")                     # re-verification after the failure
     assert client.post(f"/api/campaigns/{cid}/verify", headers=headers).status_code == 200
     state = record(client, cid, admin)
@@ -348,7 +348,7 @@ def test_permissions_self_confirmation_and_goal_changes(client, db_session, v4):
     db_session.commit()
     assert "audit_log" not in record(client, cid, headers)                          # creators see no audit internals
     res = client.put(f"/api/campaigns/{cid}", json={"goal_amount": 250000}, headers=headers)
-    assert res.status_code == 409 and client.get(f"/api/campaigns/{cid}").json()["goal_amount"] == 185000
+    assert res.status_code == 409 and client.get(f"/api/campaigns/{cid}", headers=headers).json()["goal_amount"] == 185000
 
 
 def test_a_tampered_activation_record_freezes_funds(client, db_session, v4):

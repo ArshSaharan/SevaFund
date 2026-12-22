@@ -42,8 +42,8 @@ def set_status(db, campaign_id, status):
     db.commit()
 
 
-def status_of(client, campaign_id):
-    return client.get(f"/api/campaigns/{campaign_id}").json()["status"]
+def status_of(client, campaign_id, headers):
+    return client.get(f"/api/campaigns/{campaign_id}", headers=headers).json()["status"]
 
 
 @pytest.mark.parametrize("status", ["PENDING_VERIFICATION", "FLAGGED", "REJECTED"])
@@ -56,7 +56,7 @@ def test_a_perfect_automatic_check_never_publishes(client, db_session, make_user
     automatic_check("AUTO_APPROVE", 100.0)
     res = client.post(f"/api/campaigns/{campaign_id}/verify", headers=headers)
     assert res.status_code == 200 and res.json()["recommendation"] == "AUTO_APPROVE"
-    assert status_of(client, campaign_id) == status
+    assert status_of(client, campaign_id, headers) == status
 
 
 @pytest.mark.parametrize("before,after", [("PENDING_VERIFICATION", "FLAGGED"), ("ACTIVE", "FLAGGED"), ("FLAGGED", "FLAGGED"),
@@ -67,7 +67,7 @@ def test_a_failed_automatic_check_asks_a_moderator_instead_of_deciding(client, d
     set_status(db_session, campaign_id, before)
     automatic_check("REJECT", 5.0)
     assert client.post(f"/api/campaigns/{campaign_id}/verify", headers=owner).status_code == 200
-    assert status_of(client, campaign_id) == after
+    assert status_of(client, campaign_id, owner) == after
 
 
 @pytest.mark.parametrize("edit", EDITS, ids=lambda e: next(iter(e)))
@@ -125,7 +125,7 @@ def test_an_owner_cannot_decide_on_their_own_fundraiser(client, fundraiser):
     for decision in ("APPROVE", "REJECT", "REQUEST_MORE_INFO"):
         res = client.post(f"/api/admin/campaigns/{campaign_id}/decision", json={"decision": decision}, headers=owner)
         assert res.status_code == 403
-    assert status_of(client, campaign_id) != "ACTIVE"
+    assert status_of(client, campaign_id, owner) != "ACTIVE"
 
 
 @pytest.mark.parametrize("status", NOT_APPROVED)

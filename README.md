@@ -301,6 +301,9 @@ To stop a pull request from being merged while a check fails, turn this on once 
 - Admin endpoints require a JWT signed by this server, and the account must have the administrator role in the database.
 - **Publishing.** Only an administrator's decision publishes or rejects a fundraiser. The automatic check only advises. If the organiser changes a published fundraiser, it goes back to the moderators. Payments can only be started for a published one.
 - **Public responses** use their own schemas (`PublicCampaignResponse`, `PublicAuditResponse`, `PublicDonationResponse`), which list every field on purpose. Add a field there only if anyone may read it, and add new public routes to `tests/test_public_privacy.py`.
+- **Unapproved fundraisers** can be opened only by their organiser and by moderators (`app/services/campaign_access.py`). Anyone else gets the same "not found" answer as for a number that doesn't exist. Use `visible_campaign` in any new public route about one fundraiser.
+- **Errors and logs** never repeat submitted values. Validation errors name the field and the rule (`app/errors.py`), and database errors are logged without the row.
+- **Amounts** in requests use the types in `app/schemas/money.py`: at least ₹1, at most ₹100 crore, rounded to the paisa.
 - **Uploaded documents** are named after their owner, and a request may only use its sender's own (`app/services/document_access.py`).
 - **Signing key.** The app refuses to start without a private `SECRET_KEY` of at least 32 characters. Changing it signs everyone out.
 - **Other websites.** `CORS_ALLOWED_ORIGINS` lists the sites on another domain that may call the API, for example `https://www.example.org`. Unset means none, which is right when the site and the API share a domain. Wildcards stop the app from starting. `python run.py` allows `http://localhost:4200` by itself; it is for development only.

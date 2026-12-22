@@ -1,7 +1,8 @@
-import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Title } from '@angular/platform-browser';
+import { Subscription } from 'rxjs';
 import { CampaignService } from '../../services/campaign.service';
 import { DonationCheckoutService, DonationDetails } from '../../services/donation-checkout.service';
 import { DonationService } from '../../services/donation.service';
@@ -37,7 +38,7 @@ import { VerificationRecordComponent } from './verification-record.component';
       </ng-container>
       <ng-template #missing>
         <h1>We couldn’t find this fundraiser</h1>
-        <p>It may have been removed, or the link may be wrong.</p>
+        <p>It may have been removed, or the link may be wrong. If it’s yours and a moderator hasn’t approved it yet, sign in to see it.</p>
         <a routerLink="/campaigns" class="btn btn-primary mt-4">See all fundraisers</a>
       </ng-template>
     </div>
@@ -221,6 +222,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
   /** True while the donation form is still further down the page (drives the phone donate bar). */
   showDonateBar = signal(false);
   private panelObserver?: IntersectionObserver;
+  private request?: Subscription;
 
   @ViewChild('donatePanel') set donatePanelRef(ref: ElementRef<HTMLElement> | undefined) {
     this.donatePanel = ref;
@@ -253,6 +255,21 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
   readonly paragraphs = computed(() => (this.campaign()?.story || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean));
   readonly costs = computed(() => costLines(this.campaign()?.story));
 
+  constructor() {
+    // Until a moderator approves it, only its organiser and the moderators may see a fundraiser. So when someone signs
+    // in or out, ask again, unless it is one that everybody can open.
+    let person = this.authService.currentUser()?.id;
+    effect(() => {
+      const id = this.authService.currentUser()?.id;
+      untracked(() => {
+        if (id === person) return;
+        person = id;
+        const status = this.campaign()?.status;
+        if (status !== 'ACTIVE' && status !== 'PAUSED' && status !== 'COMPLETED') this.load();
+      });
+    }, { allowSignalWrites: true });
+  }
+
   ngOnDestroy(): void {
     this.panelObserver?.disconnect();
   }
@@ -280,7 +297,8 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
     if (id) {
       this.loading.set(true);
       this.loadError.set('');
-      this.campaignService.getCampaign(+id).subscribe({
+      this.request?.unsubscribe();       // an answer meant for someone who has since signed out
+      this.request = this.campaignService.getCampaign(+id).subscribe({
         next: (c) => {
           this.campaign.set(c);
           this.loading.set(false);
@@ -299,6 +317,8 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
         error: (err) => {
           // 404: no such fundraiser. 422: the address isn't a number, so there can't be one.
           const missing = err?.status === 404 || err?.status === 422;
+          this.campaign.set(null);
+          this.titleService.setTitle(this.route.snapshot.title ?? 'SevaFund');
           this.loadError.set(missing ? '' : apiErrorMessage(err, 'Please try again.'));
           this.loading.set(false);
         }
