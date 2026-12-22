@@ -8,7 +8,8 @@ longer than the window.  Limits per network are generous, because Indian mobile 
 one address.  There is deliberately no limit per account across all networks: it would let anyone keep a moderator
 locked out by failing to sign in as them.
 
-Behind a proxy, uvicorn must be told to trust it (--forwarded-allow-ips), or all visitors count as one network.
+Behind a proxy, uvicorn must be told to trust it (--forwarded-allow-ips), or all visitors count as one network.  This module
+never reads X-Forwarded-For itself: anybody can send that header, and only uvicorn knows whether it came from the proxy.
 """
 import hashlib
 import ipaddress
@@ -100,6 +101,9 @@ SMS_GUESSES = RateLimit(60, 15 * MINUTE, "Too many codes were tried from this ne
 CHECKS = RateLimit(30, HOUR, "You have run the automatic check many times.")
 WRITING = RateLimit(20, HOUR, "You have used the writing tool many times.")
 NEW_FUNDRAISERS = RateLimit(10, HOUR, "You have sent many fundraisers in a short time.")
+UPLOADS = RateLimit(60, HOUR, "You have uploaded many documents in a short time.")
+# Generous on purpose: a fundraiser that spreads fast can bring many donors from one mobile network at once.
+PAYMENTS = RateLimit(60, 10 * MINUTE, "Many payments were started from this network.")
 
 
 def person(user: Optional[User], request: Request) -> Tuple[str, object]:

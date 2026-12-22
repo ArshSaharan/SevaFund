@@ -130,17 +130,21 @@ def login(login_in: UserLogin, request: Request, db: Session = Depends(get_db)):
 # ==============================================================================
 
 @router.post("/google", response_model=TokenResponse)
-def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
+def google_auth(auth_in: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
     """
     Authenticates or registers a user via Google ID Token.
     Verifies the cryptographic signature against Google's public keys.
     """
+    network = rate_limit.network(request)
+    rate_limit.FAILED_SIGN_INS_NETWORK.use(network)
     try:
         payload = verify_google_id_token(auth_in.id_token)
     except GoogleSignInUnavailable as e:
+        rate_limit.FAILED_SIGN_INS_NETWORK.give_back(network)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
     except InvalidGoogleToken:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google ID token.")
+    rate_limit.FAILED_SIGN_INS_NETWORK.give_back(network)
 
     google_id = payload.get("sub")
     email = payload.get("email", "").lower().strip()

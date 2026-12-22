@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.models.campaign import Campaign
 from app.models.otp import OTPRecord
 from app.services import rate_limit
 from app.services.rate_limit import RateLimit
@@ -279,3 +280,43 @@ def test_a_visitor_cannot_choose_their_address_with_a_header(client, make_user):
     for n in range(10):
         client.post("/api/auth/login", json={"email": user.email, "password": "wrong"}, headers={"X-Forwarded-For": f"203.0.113.{n}"})
     assert login(client, user.email, PASSWORD).status_code == 429
+
+
+# ------------------------------------------------------------------ uploads, payments and Google
+def test_uploads_are_limited_per_account(client, make_user, tmp_path, monkeypatch):
+    import app.routers.documents as documents
+    monkeypatch.setattr(documents, "UPLOAD_DIR", tmp_path)
+    (_, one), (_, two) = make_user(), make_user()
+
+    def upload(headers):
+        return client.post("/api/documents/upload", headers=headers, files={"file": ("a.txt", b"note", "text/plain")}).status_code
+    assert [upload(one) for _ in range(61)] == [201] * 60 + [429]
+    assert upload(two) == 201 and len(list(tmp_path.iterdir())) == 61
+
+
+def test_starting_payments_is_limited_before_razorpay_is_asked(client, db_session, make_user, fake_razorpay, from_address, clock):
+    owner, _ = make_user()
+    campaign = Campaign(title="Synthetic fund", category="MEDICAL", story="Made up.", goal_amount=50000, creator_id=owner.id,
+                        status="ACTIVE")
+    db_session.add(campaign)
+    db_session.commit()
+
+    def start(visitor=client):
+        return visitor.post("/api/donations/create-order", json={"campaign_id": campaign.id, "amount": 500})
+    assert {start().status_code for _ in range(60)} == {200}
+    blocked = start()
+    assert blocked.status_code == 429 and "Please wait 10 minutes" in blocked.json()["detail"]
+    assert len(fake_razorpay.orders) == 60
+    assert start(from_address("198.51.100.4")).status_code == 200
+    clock.at += 600
+    assert start().status_code == 200
+
+
+def test_failed_google_sign_ins_count_with_the_others(client, monkeypatch):
+    import app.routers.auth as auth
+
+    def refuse(_):
+        raise auth.InvalidGoogleToken("made up")
+    monkeypatch.setattr(auth, "verify_google_id_token", refuse)
+    codes = [client.post("/api/auth/google", json={"id_token": "x" * 30}).status_code for _ in range(101)]
+    assert codes == [401] * 100 + [429]

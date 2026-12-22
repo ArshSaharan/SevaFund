@@ -6,6 +6,7 @@ from sqlalchemy import desc
 
 from app.config import settings
 from app.database import get_db
+from app.services import rate_limit
 from app.services import dev_hybrid_v4_flag  # development-only hybrid v4 integration; OFF unless SEVAFUND_DEV_HYBRID_V4=1
 from app.models.campaign import Campaign
 from app.models.donation import Donation
@@ -26,6 +27,7 @@ router = APIRouter(tags=["Donations & Indian Payments"])
 @router.post("/donations/create-order", response_model=CreateGatewayOrderResponse)
 def create_payment_order(
     req: CreateGatewayOrderRequest,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
@@ -55,6 +57,7 @@ def create_payment_order(
 
     if (req.currency or "INR").upper() != "INR":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only INR payments are supported.")
+    rate_limit.PAYMENTS.use(rate_limit.network(request))         # each one is a request to Razorpay and a stored row
     try:
         order_info = payment_service.create_gateway_order(db, campaign, req.amount, req.tip_amount)
     except PaymentUnavailable as e:
