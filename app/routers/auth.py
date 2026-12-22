@@ -36,6 +36,7 @@ from app.services.security import (
     InvalidGoogleToken,
     google_client_id
 )
+from app.services import rate_limit
 from app.services.auth_dependencies import (
     get_current_user,
     get_current_user_optional,
@@ -56,8 +57,9 @@ def session_token(user: User) -> str:
 # ==============================================================================
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(user_in: UserRegister, db: Session = Depends(get_db)):
+def register(user_in: UserRegister, request: Request, db: Session = Depends(get_db)):
     """Registers a new user with email and secure password."""
+    rate_limit.REGISTRATIONS.use(rate_limit.network(request))
     email_clean = user_in.email.strip().lower()
     existing = db.query(User).filter(User.email == email_clean).first()
     if existing:
@@ -100,15 +102,21 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
     )
 
 @router.post("/login", response_model=TokenResponse)
-def login(login_in: UserLogin, db: Session = Depends(get_db)):
+def login(login_in: UserLogin, request: Request, db: Session = Depends(get_db)):
     """Authenticates a user with email and password and returns a JWT token."""
     email_clean = login_in.email.strip().lower()
+    network = rate_limit.network(request)
+    # Both count as failures until the password turns out to be right. The answer is the same whether the account exists.
+    rate_limit.FAILED_SIGN_INS.use(email_clean, network)
+    rate_limit.FAILED_SIGN_INS_NETWORK.use(network)
     user = db.query(User).filter(User.email == email_clean).first()
     if not user or not user.hashed_password or not verify_password(login_in.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password."
         )
+    rate_limit.FAILED_SIGN_INS.forget(email_clean, network)
+    rate_limit.FAILED_SIGN_INS_NETWORK.give_back(network)
 
     token = session_token(user)
     return TokenResponse(
@@ -203,7 +211,7 @@ def sign_in_methods():
 
 
 @router.post("/otp/send", response_model=OTPSendResponse)
-async def send_otp(req: OTPSendRequest, db: Session = Depends(get_db)):
+async def send_otp(req: OTPSendRequest, request: Request, db: Session = Depends(get_db)):
     """
     Sends a 6-digit OTP to an Indian mobile number (+91XXXXXXXXXX).
     Features rate limiting (max 3 attempts per 10 minutes) and secure hash storage.
@@ -230,6 +238,8 @@ async def send_otp(req: OTPSendRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many OTP requests. Please wait 10 minutes before requesting again."
         )
+
+    rate_limit.SMS_CODES.use(rate_limit.network(request))      # every message costs money and reaches somebody's phone
 
     # Generate secure 6-digit OTP
     otp_code = generate_secure_otp()
@@ -266,7 +276,7 @@ async def send_otp(req: OTPSendRequest, db: Session = Depends(get_db)):
     )
 
 @router.post("/otp/verify", response_model=TokenResponse)
-def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
+def verify_otp(req: OTPVerifyRequest, request: Request, db: Session = Depends(get_db)):
     """
     Verifies a 6-digit OTP for an Indian mobile number.
     Logs in or registers the user, locks after 5 failed attempts.
@@ -276,6 +286,7 @@ def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
+    rate_limit.SMS_GUESSES.use(rate_limit.network(request))
     now = datetime.datetime.utcnow()
     # Find latest unverified OTP for this phone
     record = (
@@ -297,7 +308,15 @@ def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
             detail="OTP has expired. Please request a new OTP."
         )
 
-    if record.attempts >= 5:
+    # Count the attempt in the database before checking it, in one step: guesses sent at the same moment each used to see
+    # the old count, so more than five could be tried.
+    counted = (
+        db.query(OTPRecord)
+        .filter(OTPRecord.id == record.id, OTPRecord.attempts < 5)
+        .update({OTPRecord.attempts: OTPRecord.attempts + 1}, synchronize_session=False)
+    )
+    db.commit()
+    if counted != 1:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Maximum verification attempts exceeded. Please request a new OTP."
@@ -306,8 +325,6 @@ def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
     # Verify code
     is_valid = verify_otp_hash(req.otp, record.otp_code_hash)
     if not is_valid:
-        record.attempts += 1
-        db.commit()
         remaining = 5 - record.attempts
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -15,6 +15,7 @@ from app.services.ai_verifier import ai_verifier
 from app.services.auth_dependencies import get_current_user
 from app.services.campaign_access import PUBLIC_STATUSES, visible_campaign
 from app.services.document_access import own_documents
+from app.services import rate_limit
 from app.services import dev_hybrid_v4_flag  # development-only hybrid v4 integration; OFF unless SEVAFUND_DEV_HYBRID_V4=1
 
 router = APIRouter(prefix="/campaigns", tags=["Campaigns"])
@@ -128,6 +129,7 @@ async def create_campaign(
     db: Session = Depends(get_db)
 ):
     docs_data = own_documents([d.model_dump() for d in campaign_in.proof_documents or []], current_user)
+    rate_limit.NEW_FUNDRAISERS.use(current_user.id)            # each one runs the automatic check
 
     # Convert proof documents to JSON
     docs_json = json.dumps(docs_data) if docs_data else None
@@ -264,6 +266,7 @@ async def verify_campaign(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     if campaign.creator_id != current_user.id and current_user.role != "ADMIN":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to review private campaign evidence")
+    rate_limit.CHECKS.use("user", current_user.id)
 
     docs = []
     if campaign.proof_documents_json:

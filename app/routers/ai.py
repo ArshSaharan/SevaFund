@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from app.schemas.ai import (
     VerificationResult,
     StoryEnhanceResponse,
     BenchmarkComparison
 )
 from app.schemas.ai_requests import BenchmarkRequest, CheckRequest, WritingRequest
+from app.services import rate_limit
 from app.services.ai_verifier import ai_verifier
 from app.services.ai_assistant import ai_assistant
 from app.services.auth_dependencies import get_current_user_optional
@@ -14,7 +15,7 @@ from app.services.document_access import own_documents
 router = APIRouter(prefix="/ai", tags=["AI Verification & Trust Intelligence"])
 
 @router.post("/verify-request", response_model=VerificationResult)
-async def verify_request(req: CheckRequest, current_user=Depends(get_current_user_optional)):
+async def verify_request(req: CheckRequest, request: Request, current_user=Depends(get_current_user_optional)):
     """
     Independent AI Verification endpoint.
     Assesses authenticity, fraud indicators, US procedure cost benchmarks,
@@ -22,6 +23,7 @@ async def verify_request(req: CheckRequest, current_user=Depends(get_current_use
     """
     location = f"{req.city or ''}, {req.state or ''}".strip(", ")
     docs = own_documents(req.documents, current_user)
+    rate_limit.CHECKS.use(*rate_limit.person(current_user, request))
     
     result = await ai_verifier.verify_campaign_request(
         title=req.title,
@@ -36,11 +38,12 @@ async def verify_request(req: CheckRequest, current_user=Depends(get_current_use
     return result
 
 @router.post("/enhance-story", response_model=StoryEnhanceResponse)
-async def enhance_story(req: WritingRequest):
+async def enhance_story(req: WritingRequest, request: Request, current_user=Depends(get_current_user_optional)):
     """
     AI Story Assistant: Transforms organizer rough notes into an authentic,
     transparent 4-part fundraising pitch complete with itemized budget and trust tips.
     """
+    rate_limit.WRITING.use(*rate_limit.person(current_user, request))
     return await ai_assistant.enhance_campaign_story(
         category=req.category,
         goal_amount=req.goal_amount,

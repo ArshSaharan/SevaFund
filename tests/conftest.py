@@ -47,6 +47,14 @@ def no_live_gemini(monkeypatch):
     monkeypatch.setattr(ai_assistant, "api_key", "")
 
 
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """All tests come from one made-up address, so each starts with nothing counted."""
+    from app.services.rate_limit import RateLimit
+    for limit in RateLimit.every:
+        limit.clear()
+
+
 class _ExternalHTTPBlocked:
     """Replaces httpx inside the SMS and payment services during tests: any request fails the test immediately.
     Exception classes (httpx.HTTPError ...) are passed through so error handling still works."""

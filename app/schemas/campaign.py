@@ -10,7 +10,13 @@ class ProofDocumentSchema(BaseModel):
     file_url: str
     verified: bool = False
 
+# Every text and document is read by the automatic check, so their size is limited.  Real stories are far shorter.
+MAX_TEXT = 50_000
+MAX_DOCUMENTS = 30
+
 class CampaignCreate(BaseModel):
+    model_config = ConfigDict(str_max_length=MAX_TEXT)
+
     title: str = Field(..., min_length=5, max_length=255)
     subtitle: Optional[str] = None
     category: str = Field(..., description="MEDICAL, EMERGENCY, EDUCATION, COMMUNITY, MEMORIAL, ANIMALS, OTHER")
@@ -28,10 +34,12 @@ class CampaignCreate(BaseModel):
     hospital_patient_uhid: Optional[str] = Field(None, description="Patient Unique Hospital Identification / OPD number")
     is_80g_tax_exempt: bool = False
     direct_hospital_transfer: bool = False
-    proof_documents: Optional[List[ProofDocumentSchema]] = None
+    proof_documents: Optional[List[ProofDocumentSchema]] = Field(None, max_length=MAX_DOCUMENTS)
     deadline: Optional[datetime.datetime] = None
 
 class CampaignUpdateSchema(BaseModel):
+    model_config = ConfigDict(str_max_length=MAX_TEXT)
+
     title: Optional[str] = None
     subtitle: Optional[str] = None
     story: Optional[str] = None
