@@ -107,7 +107,7 @@ crowdfunding/
 ### Prerequisites
 
 - Python 3.9 or higher
-- Node.js 18 or higher and npm
+- Node.js 20 (20.9 or newer) and npm
 - Git
 
 ### 1. Clone the Repository
@@ -170,7 +170,18 @@ npm start
 
 The frontend application runs at `http://localhost:4200`.
 
-The API address is set in `frontend/src/environments/`: `environment.development.ts` for `npm start`, and `environment.ts` for production builds, which expect the API at `/api` on the same domain as the site.
+#### Frontend configuration
+
+The API address is the only setting. It lives in `frontend/src/environments/`, and `angular.json` picks the file:
+
+| File | Used by | `apiUrl` |
+|---|---|---|
+| `environment.development.ts` | `npm start` | `http://localhost:8000/api` |
+| `environment.ts` | `npm run build` and the tests | `/api`, on the same domain as the site |
+
+If the API will live on another domain, put its full address in `environment.ts`. These files are compiled into the public site, so never put a secret in them; secrets belong in the backend's `.env`.
+
+The production host must answer unknown addresses with `index.html`, so that links such as `/campaigns/1` open directly. The app then shows its own 404 page for addresses that don't exist.
 
 ---
 
@@ -211,15 +222,32 @@ Running `python seed_data.py` populates the database with realistic campaigns an
 
 ---
 
-## Running Automated Tests
+## Linting and Tests
 
-The backend includes a comprehensive pytest suite covering authentication, AI verification scoring, campaign lifecycles, Razorpay order processing, and admin ledger permissions:
+Run these before opening a pull request. CI runs the same commands.
 
-```bash
-PYTHONPATH=. pytest tests/
-```
+| Check | Where | Command |
+|---|---|---|
+| Lint (TypeScript and templates) | `frontend/` | `npm run lint` (`npm run lint:fix` fixes what it can) |
+| Frontend tests, once | `frontend/` | `npm run test:ci` |
+| Frontend tests, on every save | `frontend/` | `npm test` |
+| Production build | `frontend/` | `npm run build` |
+| Backend tests | project root | `python -m pytest` |
 
-All 17 tests validate business rules, 80G receipt number formats, fee calculations, and permission gates.
+- **Lint** uses the recommended TypeScript, Angular and template-accessibility rules (`frontend/eslint.config.js`). Any problem fails it. `angular-eslint` must stay on the same major version as Angular, and ESLint on version 9 while Angular is on 18.
+- **Frontend tests** need Google Chrome. If it isn't found, set `CHROME_BIN` to its path.
+- **Backend tests** use their own database and signing key, and block calls to Razorpay, SMS providers and Gemini. `test_preflight_passes_without_network` fails while anything under `app/` is uncommitted; commit first.
+
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on every pull request, on every push to `main`, and by hand from the **Actions** tab. Two jobs run side by side, **Frontend** (lint, tests, production build) and **Backend** (tests), and **CI passed** succeeds only if both do. It uses no secrets and never deploys or publishes anything.
+
+To stop a pull request from being merged while a check fails, turn this on once in GitHub: **Settings > Branches > Add rule** for `main`, tick **Require status checks to pass before merging**, and choose **CI passed**.
+
+## Errors and Access in the Frontend
+
+- **Errors.** Pages show failed requests with `apiErrorMessage()` from `src/app/errors/api-error.ts`. It turns validation errors into sentences and never shows what a failing server said. `error.interceptor.ts` signs a visitor out when the server stops accepting their token.
+- **Moderation.** `admin.guard.ts` asks the server who is signed in before `/admin` opens; anyone else gets the moderator sign-in. The guard only decides what to show. The API checks the administrator role itself on every admin request, and `tests/test_admin_permissions.py` covers every admin route.
 
 ---
 
@@ -262,5 +290,5 @@ All 17 tests validate business rules, 80G receipt number formats, fee calculatio
 - **Duplicates.** Each order and each payment is recorded once; duplicates get HTTP 409, or `duplicate` for webhooks.
 - **Webhooks.** They require `RAZORPAY_WEBHOOK_SECRET` and a valid `X-Razorpay-Signature`.
 - **Tests.** They pay through an isolated fake gateway. They never contact Razorpay or an SMS provider, and they never see credentials from `.env`.
-- Admin endpoints require JWT tokens with the administrator role.
+- Admin endpoints require a JWT signed by this server, and the account must have the administrator role in the database.
 - Donor PAN numbers are secured and visible exclusively to authorized administrators for 80G statutory reporting.

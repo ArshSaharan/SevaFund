@@ -1,0 +1,83 @@
+# Checks every pull request and every push to main. It only checks: nothing is deployed or published, no secrets are
+# used, and the token can only read the code.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress; runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Actions are pinned to exact commits, so a moved tag can't change what runs here.
+jobs:
+  frontend:
+    name: Frontend (lint, tests, production build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      # Each check runs even if the one before it failed, so one run shows every problem. The job still fails.
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm run test:ci
+      - name: Production build
+        if: ${{ !cancelled() }}
+        run: npm run build
+
+  backend:
+    name: Backend (tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # requirements.txt pins the last versions that support Python 3.9.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.9'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt
+      # The tests make their own signing key and database, and block calls to Razorpay, SMS and Gemini.
+      - name: Tests
+        run: python -m pytest
+
+  # One result to require in the branch protection rules. A skipped or cancelled job counts as a failure.
+  ci:
+    name: CI passed
+    if: ${{ always() }}
+    needs: [frontend, backend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job succeeded
+        env:
+          FRONTEND: ${{ needs.frontend.result }}
+          BACKEND: ${{ needs.backend.result }}
+        run: |
+          echo "frontend: $FRONTEND, backend: $BACKEND"
+          [ "$FRONTEND" = success ] && [ "$BACKEND" = success ]
