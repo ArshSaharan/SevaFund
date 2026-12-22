@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from app import deployment
+from app.access_log import protect_access_log
 from app.body_limit import BodyLimit
 from app.config import settings
 from app.cors import allowed_origins
@@ -23,6 +24,7 @@ from app.routers import (
 # Every check of the settings comes before the database is touched.
 deployment.check()
 ALLOWED_ORIGINS = allowed_origins(os.getenv("CORS_ALLOWED_ORIGINS"))
+protect_access_log()
 
 # Initialize database schema tables
 Base.metadata.create_all(bind=engine)
