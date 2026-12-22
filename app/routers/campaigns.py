@@ -11,7 +11,7 @@ from app.models.campaign import Campaign
 from app.models.verification import VerificationAudit
 from app.schemas.campaign import CampaignCreate, CampaignUpdateSchema, CampaignResponse, CampaignListResponse, PublicCampaignResponse, PublicAuditResponse
 from app.schemas.ai import VerificationResult
-from app.services.ai_verifier import ai_verifier
+from app.services.automatic_check import run_check
 from app.services.auth_dependencies import get_current_user
 from app.services.campaign_access import PUBLIC_STATUSES, visible_campaign
 from app.services.document_access import own_documents
@@ -137,7 +137,7 @@ async def create_campaign(
     # Step 1: Run AI Verification pipeline immediately on campaign submission
     location_str = f"{campaign_in.city or ''}, {campaign_in.state or ''} {campaign_in.country or 'US'}".strip(", ")
     
-    ai_result: VerificationResult = await ai_verifier.verify_campaign_request(
+    ai_result: VerificationResult = await run_check(
         title=campaign_in.title,
         category=campaign_in.category,
         story=campaign_in.story,
@@ -277,7 +277,7 @@ async def verify_campaign(
 
     location_str = f"{campaign.city or ''}, {campaign.state or ''} {campaign.country or 'US'}".strip(", ")
 
-    ai_result: VerificationResult = await ai_verifier.verify_campaign_request(
+    ai_result: VerificationResult = await run_check(
         title=campaign.title,
         category=campaign.category,
         story=campaign.story,

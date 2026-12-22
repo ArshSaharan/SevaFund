@@ -3,6 +3,7 @@
 The automatic check quotes the documents it is given (app/services/rag.py finds them by file name alone), so whoever can
 name a file can read it. Files are therefore named after their owner, and a request may only name its sender's files.
 """
+import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -11,6 +12,10 @@ from fastapi import HTTPException, status
 
 from app.models.user import User
 from app.services import rag
+
+
+# What upload_name makes: the owner's ID first.
+STORED_NAME = re.compile(r"(\d+)-[0-9a-f]{32}\.(?:pdf|txt|md)", re.IGNORECASE)
 
 
 def upload_name(user_id: int, suffix: str) -> str:
@@ -38,6 +43,10 @@ def own_documents(documents: Optional[List[Dict[str, Any]]], user: Optional[User
             name = _stored_name(file_url)
         except (AttributeError, OSError, ValueError):       # not text, too long, or with a null byte
             file_url, name = "", None
+        if not name and STORED_NAME.search(file_url or ""):
+            # Otherwise the fundraiser would count a document that nobody can ever check.
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                                detail="A document is no longer on the server. Please remove it and upload it again.")
         if name and not (user and name.startswith(f"{user.id}-")):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only use documents that you uploaded.")
         checked.append({**document, "file_url": file_url})

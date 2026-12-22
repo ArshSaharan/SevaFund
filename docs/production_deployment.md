@@ -166,12 +166,13 @@ server {
 | New accounts | 30 an hour per network |
 | SMS codes | 20 an hour per network, 3 per number in 10 minutes, 5 tries for each code |
 | Payment orders | 60 in 10 minutes per network, because one mobile network can bring many donors at once |
-| Documents | 60 an hour per account, 20 MB each |
+| Documents | 60 an hour per account, 20 MB each; 100 documents and 200 MB per account in all |
 | Automatic check, writing tool, new fundraisers | 30, 20 and 10 an hour per account |
 | Size of a request | 2 MB; 21 MB for a document |
 
-There is no limit on how much one account may store in total, and documents that never end up in a fundraiser are not deleted.
-Watch the disk that holds `uploads/`.
+Uploads stop when less than 1 GB is free, so that a full disk doesn't stop donations from being recorded; an error in the log says
+so. Documents that never end up in a fundraiser stay until `clean_uploads.py` is run: see
+[document_storage.md](document_storage.md).
 
 ## Spending on Gemini and SMS
 

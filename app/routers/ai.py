@@ -6,7 +6,7 @@ from app.schemas.ai import (
 )
 from app.schemas.ai_requests import BenchmarkRequest, CheckRequest, WritingRequest
 from app.services import rate_limit
-from app.services.ai_verifier import ai_verifier
+from app.services.automatic_check import run_check
 from app.services.ai_assistant import ai_assistant
 from app.services.auth_dependencies import get_current_user_optional
 from app.services.fraud_detector import analyze_cost_benchmark
@@ -25,7 +25,7 @@ async def verify_request(req: CheckRequest, request: Request, current_user=Depen
     docs = own_documents(req.documents, current_user)
     rate_limit.CHECKS.use(*rate_limit.person(current_user, request))
     
-    result = await ai_verifier.verify_campaign_request(
+    result = await run_check(
         title=req.title,
         category=req.category,
         story=req.story,
