@@ -44,6 +44,50 @@ export function scoreOf(c: Campaign): number {
   return Math.round(c.ai_trust_score ?? c.authenticity_score ?? 0);
 }
 
+/** Why this fundraiser cannot take donations, or null when it can. */
+export function blockedReason(c: Campaign): string | null {
+  if (c.status === 'REJECTED') return 'A moderator rejected this fundraiser.';
+  if (c.status === 'PAUSED') return 'This fundraiser is paused.';
+  if (c.status === 'COMPLETED') return 'This fundraiser has closed.';
+  if (c.status !== 'ACTIVE') return 'A moderator has not approved this fundraiser yet.';
+  if (scoreOf(c) < LISTED_MIN_SCORE) return 'It scored too low on our checks to be listed. Please don’t send money to anyone named here.';
+  return null;
+}
+
+/** What the moderator decided, in words, with the class that colours it. */
+export function moderatorDecision(c: Campaign): { text: string; tone: 'status-ok' | 'status-warn' | 'status-bad' } {
+  switch (c.status) {
+    case 'ACTIVE':
+      return scoreOf(c) < LISTED_MIN_SCORE
+        ? { text: 'Not listed, because of its score', tone: 'status-warn' }
+        : { text: 'Approved', tone: 'status-ok' };
+    case 'COMPLETED':
+      return { text: 'Approved', tone: 'status-ok' };
+    case 'PAUSED':
+      return { text: 'Paused', tone: 'status-warn' };
+    case 'REJECTED':
+      return { text: 'Rejected', tone: 'status-bad' };
+    case 'FLAGGED':
+      return { text: 'Held for a closer look', tone: 'status-warn' };
+    default:
+      return { text: 'Waiting for a decision', tone: 'status-warn' };
+  }
+}
+
+export interface CostLine {
+  label: string;
+  amount: number;
+}
+
+/** Lines such as "- ₹7,50,000: Chemotherapy medications" from the organiser's story. */
+export function costLines(story: string | undefined): CostLine[] {
+  return (story || '').split(/\r?\n/).flatMap((line) => {
+    const m = line.match(/^\s*[-•*]\s*₹\s?([\d,]+(?:\.\d+)?)\s*[:\-–—]\s*(.+?)\s*$/);
+    const amount = m ? Number(m[1].replace(/,/g, '')) : 0;
+    return m && amount > 0 ? [{ label: m[2], amount }] : [];
+  });
+}
+
 export function placeOf(c: Campaign): string {
   return [c.city, c.state].filter(Boolean).join(', ');
 }
