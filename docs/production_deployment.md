@@ -200,7 +200,7 @@ down abuse; they don't cap the bill. Before launch:
 2. `curl -sI https://<your domain>/` shows the six headers; `curl -s https://<your domain>/api/health` answers;
    `https://<your domain>/docs` doesn't show the API's documentation.
 3. From another machine, port 8000 doesn't answer.
-4. Back up the database and `uploads/` every day, encrypted, and restore a backup once to see that it works.
+4. Back up the database and `uploads/` every day, encrypted, and restore a backup once to see that it works: [backup_and_recovery.md](backup_and_recovery.md).
 5. If an older database is used: look for fundraisers with impossible goals, and check that each published one was approved by
    an administrator in the decision log.
 6. Make the small real payment described above, and refund it.

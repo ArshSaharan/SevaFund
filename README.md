@@ -49,7 +49,7 @@ SevaFund addresses critical challenges unique to Indian crowdfunding:
 
 - **Backend**: Python 3.14, FastAPI, SQLAlchemy, Pydantic v2, Uvicorn
 - **Frontend**: Angular 22 (Standalone Components, Signals), TypeScript 6, plain CSS
-- **Database**: SQLite (default for development), fully compatible with PostgreSQL
+- **Database**: SQLite. PostgreSQL should work through SQLAlchemy, but needs its driver in `requirements.in` and has never been tested
 - **AI Engine**: Google Gemini 2.5 Flash API (with rule-based heuristic fallback)
 - **SMS Gateway**: Fast2SMS API (Indian telecom routing)
 - **Payment Processing**: Razorpay's API and Checkout.js
@@ -311,7 +311,7 @@ To stop a pull request from being merged while a check fails, turn this on once 
 - **Reading documents.** Never open an uploaded PDF inside a request: `app/services/pdf_check.py` does it in a separate process with a time limit, and `run_check` (`app/services/automatic_check.py`) keeps the automatic check away from other visitors.
 - **Signing key.** The app refuses to start without a private `SECRET_KEY` of at least 32 characters. Changing it signs everyone out.
 - **Other websites.** `CORS_ALLOWED_ORIGINS` lists the sites on another domain that may call the API, for example `https://www.example.org`. Unset means none, which is right when the site and the API share a domain. Wildcards stop the app from starting. `python run.py` allows `http://localhost:4200` by itself; it is for development only.
-- **Sign-in.** Tokens last 7 days, or 12 hours for moderators. Signing out removes them from the browser but does not cancel them on the server. When Google confirms an email address that was only typed in at registration, the old password and its sessions stop working. `docs/sessions_and_account_recovery.md` describes the limits, and what password reset still needs.
+- **Sign-in.** Tokens last 7 days, or 12 hours for moderators. Signing out removes them from the browser but does not cancel them on the server. When Google confirms an email address that was only typed in at registration, the old password and its sessions stop working. `docs/sessions_and_account_recovery.md` describes the limits, and `docs/authentication_roadmap.md` what comes next.
 - **Rate limits** (`app/services/rate_limit.py`) cover failed sign-ins, registration, SMS codes, the automatic check, the writing tool, new fundraisers, uploads and payment orders. They end by themselves and are counted in memory, so each server process has its own count and a restart clears it.
 - **Real servers.** `docs/production_deployment.md` has the settings, the start command, the proxy's headers, the limits and a checklist. Never use `run.py` there. Without `APP_ENV=development` the app counts as a real server: it refuses to start with unsafe settings (`app/deployment.py`) and hides `/docs`.
 - **Content-Security-Policy.** `npm run build` writes it into the page (`frontend/tools/content-security-policy.mjs`). `npm start` has none, so try any new outside service, script or font with a production build.
