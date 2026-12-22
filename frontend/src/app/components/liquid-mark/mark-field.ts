@@ -81,7 +81,7 @@ function squaredDistances(grid: Float32Array, n: number): void {
     z[0] = -Infinity;
     z[1] = Infinity;
     for (let q = 1; q < n; q++) {
-      let s = 0;
+      let s: number;
       do {
         const r = v[k];
         s = (f[q] + q * q - f[r] - r * r) / (2 * q - 2 * r);
