@@ -12,7 +12,7 @@ def get_current_user_optional(
 ) -> Optional[User]:
     """
     Extracts and validates user from Authorization: Bearer <token>.
-    Supports standard JWT tokens and legacy 'user_<id>' for backward compatibility.
+    Only JWTs signed by this server identify anyone; every other token is treated as signed out.
     """
     if not authorization:
         return None
@@ -24,7 +24,6 @@ def get_current_user_optional(
     if not token:
         return None
 
-    # 1. Try decoding standard JWT
     payload = decode_access_token(token)
     if payload and "sub" in payload:
         try:
@@ -34,14 +33,6 @@ def get_current_user_optional(
                 return user
         except (ValueError, TypeError):
             pass
-
-    # 2. Legacy fallback token scheme (user_<id>)
-    if token.startswith("user_"):
-        try:
-            user_id = int(token.replace("user_", ""))
-            return db.query(User).filter(User.id == user_id).first()
-        except ValueError:
-            return None
 
     return None
 
