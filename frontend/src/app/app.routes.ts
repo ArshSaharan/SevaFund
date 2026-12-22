@@ -55,5 +55,9 @@ export const routes: Routes = [
     title: 'Moderation · SevaFund',
     loadComponent: () => import('./pages/admin-sign-in/admin-sign-in.component').then((m) => m.AdminSignInComponent),
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    title: 'Page not found · SevaFund',
+    loadComponent: () => import('./pages/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
 ];
