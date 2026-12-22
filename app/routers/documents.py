@@ -1,4 +1,3 @@
-import uuid
 from pathlib import Path
 from typing import Optional
 
@@ -6,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from app.models.user import User
 from app.services.auth_dependencies import get_current_user
 
+from app.services.document_access import upload_name
 from app.services.rag import UPLOAD_DIR
 
 router = APIRouter(prefix="/documents", tags=["Supporting documents"])
@@ -37,7 +37,7 @@ async def upload_document(
             raise HTTPException(415, "Text documents must use UTF-8 encoding") from exc
 
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{uuid.uuid4().hex}{suffix}"
+    stored_name = upload_name(current_user.id, suffix)
     (UPLOAD_DIR / stored_name).write_bytes(content)
     return {
         "doc_type": doc_type.upper(),

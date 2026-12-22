@@ -1,6 +1,6 @@
 import datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field
 
 class DonationCreate(BaseModel):
     amount: float = Field(..., gt=0, description="Donation amount in Indian Rupees (INR - ₹)")
@@ -32,27 +32,17 @@ class CreateGatewayOrderResponse(BaseModel):
     campaign_title: str
     beneficiary_name: Optional[str] = None
 
-class DonationResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class PublicDonationResponse(BaseModel):
+    """One line of the public list of donors.  Payment and contact details are for the donor and the moderators only,
+    even when the donor gave their name: a UPI ID also identifies someone who asked to be anonymous."""
 
     id: int
     campaign_id: int
-    donor_id: Optional[int] = None
     donor_name: str
     amount: float
-    tip_amount: float
-    fee_amount: float
-    net_amount: float
     currency: str = "INR"
-    payment_method: str
-    upi_id: Optional[str] = None
-    tax_exemption_80g_number: Optional[str] = None
     support_message: Optional[str] = None
     is_anonymous: bool
-    payment_status: str
-    transaction_ref: Optional[str] = None
-    gateway_order_id: Optional[str] = None
-    gateway_payment_id: Optional[str] = None
     created_at: datetime.datetime
 
 class DonationReceipt(BaseModel):

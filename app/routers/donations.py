@@ -11,7 +11,7 @@ from app.models.campaign import Campaign
 from app.models.donation import Donation
 from app.schemas.donation import (
     DonationCreate,
-    DonationResponse,
+    PublicDonationResponse,
     DonationReceipt,
     CreateGatewayOrderRequest,
     CreateGatewayOrderResponse
@@ -122,7 +122,7 @@ def make_donation(
         receipt_message=f"Dhanyavaad! Your donation has been securely received via {donation.payment_method} and credited to the campaign.{tax_note}"
     )
 
-@router.get("/campaigns/{campaign_id}/donations", response_model=List[DonationResponse])
+@router.get("/campaigns/{campaign_id}/donations", response_model=List[PublicDonationResponse])
 def list_campaign_donations(
     campaign_id: int,
     limit: int = Query(20, ge=1, le=100),
@@ -140,31 +140,19 @@ def list_campaign_donations(
         .all()
     )
 
-    results = []
-    for d in donations:
-        display_name = "Anonymous Supporter" if d.is_anonymous else d.donor_name
-        results.append(
-            DonationResponse(
-                id=d.id,
-                campaign_id=d.campaign_id,
-                donor_id=None if d.is_anonymous else d.donor_id,
-                donor_name=display_name,
-                amount=d.amount,
-                tip_amount=d.tip_amount,
-                fee_amount=d.fee_amount,
-                net_amount=d.net_amount,
-                currency="INR",
-                payment_method=d.payment_method,
-                upi_id=d.upi_id,
-                tax_exemption_80g_number=d.tax_exemption_80g_number,
-                support_message=d.support_message,
-                is_anonymous=d.is_anonymous,
-                payment_status=d.payment_status,
-                transaction_ref=d.transaction_ref,
-                created_at=d.created_at
-            )
+    return [
+        PublicDonationResponse(
+            id=d.id,
+            campaign_id=d.campaign_id,
+            donor_name="Anonymous Supporter" if d.is_anonymous else d.donor_name,
+            amount=d.amount,
+            currency="INR",
+            support_message=d.support_message,
+            is_anonymous=d.is_anonymous,
+            created_at=d.created_at
         )
-    return results
+        for d in donations
+    ]
 
 @router.get("/donations/{transaction_ref}", response_model=DonationReceipt)
 def get_donation_receipt(transaction_ref: str, db: Session = Depends(get_db)):

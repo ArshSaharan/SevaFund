@@ -7,7 +7,7 @@ from app.schemas.campaign import (
     AdminDecisionRequest,
     ProofDocumentSchema
 )
-from app.schemas.donation import DonationCreate, DonationResponse, DonationReceipt
+from app.schemas.donation import DonationCreate, PublicDonationResponse, DonationReceipt
 from app.schemas.update import UpdateCreate, UpdateResponse
 from app.schemas.payout import PayoutCreate, PayoutResponse
 from app.schemas.ai import (
@@ -32,7 +32,7 @@ __all__ = [
     "AdminDecisionRequest",
     "ProofDocumentSchema",
     "DonationCreate",
-    "DonationResponse",
+    "PublicDonationResponse",
     "DonationReceipt",
     "UpdateCreate",
     "UpdateResponse",

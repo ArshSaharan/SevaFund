@@ -41,8 +41,8 @@ export class CampaignService {
   }
 
   /**
-   * What the public pages list: fundraisers a moderator has approved. The API also returns ones still
-   * waiting for a decision unless a status is given, so always ask for ACTIVE here.
+   * What the public pages list: fundraisers a moderator has approved. The API lists no others to
+   * the public either.
    */
   getListedCampaigns(options: {
     page?: number;

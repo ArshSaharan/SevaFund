@@ -9,10 +9,11 @@ from app.database import get_db
 from app.models.user import User
 from app.models.campaign import Campaign
 from app.models.verification import VerificationAudit
-from app.schemas.campaign import CampaignCreate, CampaignUpdateSchema, CampaignResponse, CampaignListResponse
+from app.schemas.campaign import CampaignCreate, CampaignUpdateSchema, CampaignResponse, CampaignListResponse, PublicCampaignResponse, PublicAuditResponse
 from app.schemas.ai import VerificationResult
 from app.services.ai_verifier import ai_verifier
 from app.services.auth_dependencies import get_current_user
+from app.services.document_access import own_documents
 from app.services import dev_hybrid_v4_flag  # development-only hybrid v4 integration; OFF unless SEVAFUND_DEV_HYBRID_V4=1
 
 router = APIRouter(prefix="/campaigns", tags=["Campaigns"])
@@ -79,11 +80,11 @@ def list_campaigns(
 ):
     query = db.query(Campaign)
 
-    # By default, public listing only returns ACTIVE campaigns unless an explicit status is given
-    if status_filter:
-        query = query.filter(Campaign.status == status_filter.upper())
-    else:
-        query = query.filter(Campaign.status.in_(["ACTIVE", "PENDING_VERIFICATION"]))
+    # Only what a moderator has approved is listed or searchable. The rest is their queue (GET /admin/flagged).
+    listed = (status_filter or "ACTIVE").upper()
+    if listed not in ("ACTIVE", "PAUSED", "COMPLETED"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only moderators can list these fundraisers.")
+    query = query.filter(Campaign.status == listed)
 
     if category:
         query = query.filter(Campaign.category.ilike(f"%{category}%"))
@@ -125,11 +126,12 @@ async def create_campaign(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    docs_data = own_documents([d.model_dump() for d in campaign_in.proof_documents or []], current_user)
+
     # Convert proof documents to JSON
-    docs_json = json.dumps([d.model_dump() for d in campaign_in.proof_documents]) if campaign_in.proof_documents else None
+    docs_json = json.dumps(docs_data) if docs_data else None
 
     # Step 1: Run AI Verification pipeline immediately on campaign submission
-    docs_data = [d.model_dump() for d in campaign_in.proof_documents] if campaign_in.proof_documents else []
     location_str = f"{campaign_in.city or ''}, {campaign_in.state or ''} {campaign_in.country or 'US'}".strip(", ")
     
     ai_result: VerificationResult = await ai_verifier.verify_campaign_request(
@@ -208,7 +210,7 @@ async def create_campaign(
 
     return format_campaign_response(campaign)
 
-@router.get("/{campaign_id}", response_model=CampaignResponse)
+@router.get("/{campaign_id}", response_model=PublicCampaignResponse)
 def get_campaign(campaign_id: int, db: Session = Depends(get_db)):
     campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
     if not campaign:
@@ -315,7 +317,7 @@ async def verify_campaign(
 
     return ai_result
 
-@router.get("/{campaign_id}/audit")
+@router.get("/{campaign_id}/audit", response_model=PublicAuditResponse)
 def get_campaign_latest_audit(campaign_id: int, db: Session = Depends(get_db)):
     campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
     if not campaign:
@@ -331,25 +333,14 @@ def get_campaign_latest_audit(campaign_id: int, db: Session = Depends(get_db)):
     if not latest_audit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No verification audit found for this campaign")
 
-    analysis_data = {}
-    try:
-        analysis_data = json.loads(latest_audit.detailed_analysis_json)
-    except Exception:
-        pass
-
     return {
-        "audit_id": latest_audit.id,
         "campaign_id": campaign_id,
         "overall_score": latest_audit.overall_score,
-        "risk_level": latest_audit.risk_level,
-        "recommendation": latest_audit.recommendation,
         "dimensions": {
             "plausibility": latest_audit.plausibility_score,
             "specificity": latest_audit.specificity_score,
             "red_flag_score": latest_audit.red_flag_score,
             "documentation": latest_audit.documentation_score
         },
-        "summary": latest_audit.summary,
-        "detailed_analysis": analysis_data,
         "created_at": latest_audit.created_at
     }

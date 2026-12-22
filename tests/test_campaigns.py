@@ -1,4 +1,4 @@
-def test_create_and_auto_verify_indian_campaign(client, make_user):
+def test_create_and_auto_verify_indian_campaign(client, make_user, approve):
     _, headers = make_user()
     payload = {
         "title": "Supporting Rohit's Pediatric Heart Surgery at Narayana Health",
@@ -48,8 +48,9 @@ def test_create_and_auto_verify_indian_campaign(client, make_user):
     assert get_res.json()["id"] == campaign_id
     assert get_res.json()["currency"] == "INR"
 
-    # Test list campaigns
-    list_res = client.get("/api/campaigns")
+    # Test list campaigns: only approved ones are listed
+    approve(campaign_id)
+    list_res = client.get("/api/campaigns", params={"limit": 100})
     assert list_res.status_code == 200
     items = list_res.json()["items"]
     assert any(c["id"] == campaign_id for c in items)

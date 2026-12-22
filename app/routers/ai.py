@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends
 from app.schemas.ai import (
     VerificationResult,
     VerificationPreCheckRequest,
@@ -9,19 +9,21 @@ from app.schemas.ai import (
 )
 from app.services.ai_verifier import ai_verifier
 from app.services.ai_assistant import ai_assistant
+from app.services.auth_dependencies import get_current_user_optional
 from app.services.fraud_detector import analyze_cost_benchmark
+from app.services.document_access import own_documents
 
 router = APIRouter(prefix="/ai", tags=["AI Verification & Trust Intelligence"])
 
 @router.post("/verify-request", response_model=VerificationResult)
-async def verify_request(req: VerificationPreCheckRequest):
+async def verify_request(req: VerificationPreCheckRequest, current_user=Depends(get_current_user_optional)):
     """
     Independent AI Verification endpoint.
     Assesses authenticity, fraud indicators, US procedure cost benchmarks,
     and missing evidence before or during campaign submission.
     """
     location = f"{req.city or ''}, {req.state or ''}".strip(", ")
-    docs = req.documents or []
+    docs = own_documents(req.documents, current_user)
     
     result = await ai_verifier.verify_campaign_request(
         title=req.title,
