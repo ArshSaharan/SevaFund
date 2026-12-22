@@ -8,6 +8,7 @@ import { Campaign } from '../../models/campaign.model';
 import { CampaignPanelComponent } from '../../components/campaign-panel/campaign-panel.component';
 import { CheckStoryComponent } from '../../components/check-story/check-story.component';
 import { GuillocheComponent } from '../../components/guilloche/guilloche.component';
+import { IconComponent } from '../../components/icon/icon.component';
 import { LiquidMarkComponent } from '../../components/liquid-mark/liquid-mark.component';
 import { RupeeJourneyComponent } from '../../components/rupee-journey/rupee-journey.component';
 import { RevealDirective, ScrubTextDirective, SplitTextDirective, gsap, reducedMotion } from '../../animation';
@@ -28,7 +29,7 @@ interface Gift {
   selector: 'app-home',
   standalone: true,
   imports: [
-    CommonModule, RouterLink, CampaignPanelComponent, CheckStoryComponent, GuillocheComponent, LiquidMarkComponent,
+    CommonModule, RouterLink, CampaignPanelComponent, CheckStoryComponent, GuillocheComponent, IconComponent, LiquidMarkComponent,
     RupeeJourneyComponent, RevealDirective, ScrubTextDirective, SplitTextDirective,
   ],
   templateUrl: './home.component.html',

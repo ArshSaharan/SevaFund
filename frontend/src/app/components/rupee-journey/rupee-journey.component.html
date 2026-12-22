@@ -32,10 +32,7 @@
 
         <div class="try">
           <label class="form-label" for="fee-amount">Try another amount</label>
-          <div class="amount-field">
-            <span aria-hidden="true">₹</span>
-            <input id="fee-amount" class="input" type="number" inputmode="numeric" min="0" max="10000000" [ngModel]="amount()" (ngModelChange)="setAmount($event)" />
-          </div>
+          <app-amount-field fieldId="fee-amount" [max]="10000000" [amount]="amount()" (amountChange)="setAmount($event)"></app-amount-field>
           <a routerLink="/how-it-works" fragment="fees" class="text-link">All the fees</a>
         </div>
       </div>

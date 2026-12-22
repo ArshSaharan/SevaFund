@@ -22,9 +22,7 @@ h3 { font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.625rem); letter-spacing: -0.02
 
 .try { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 36px; }
 .try .form-label { margin: 0; font-weight: 400; color: var(--ink-3); }
-.amount-field { position: relative; width: 150px; }
-.amount-field span { position: absolute; top: 50%; left: 13px; translate: 0 -50%; color: var(--ink-3); }
-.amount-field .input { padding-left: 30px; font-variant-numeric: tabular-nums; }
+app-amount-field { width: 150px; }
 
 /* The stage: a square; everything on it is placed as a share of its width */
 .stage { position: relative; width: min(100%, 620px, 72svh); aspect-ratio: 1; margin-inline: auto; container-type: inline-size; }

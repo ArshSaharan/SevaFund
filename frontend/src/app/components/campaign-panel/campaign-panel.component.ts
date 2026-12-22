@@ -3,13 +3,14 @@ import { NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Campaign } from '../../models/campaign.model';
 import { CountUpDirective, FillDirective } from '../../animation';
+import { IconComponent } from '../icon/icon.component';
 import { beneficiaryOf, categoryLabel, documentLabel, ownPhoto, percentRaised, placeOf, rupees, summaryOf } from '../../shared/campaign-format';
 
 /** A fundraiser at full size, for the home page: the person and the money first, then the facts to check. */
 @Component({
   selector: 'app-campaign-panel',
   standalone: true,
-  imports: [NgIf, RouterLink, CountUpDirective, FillDirective],
+  imports: [IconComponent, NgIf, RouterLink, CountUpDirective, FillDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="panel">
@@ -37,7 +38,7 @@ import { beneficiaryOf, categoryLabel, documentLabel, ownPhoto, percentRaised, p
           <div *ngIf="campaign.status === 'ACTIVE'"><dt>Status</dt><dd class="status-ok">Approved by a moderator</dd></div>
         </dl>
         <span class="go" aria-hidden="true">Read the story
-          <svg class="arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          <app-icon name="arrow" class="arrow"></app-icon>
         </span>
       </div>
     </article>

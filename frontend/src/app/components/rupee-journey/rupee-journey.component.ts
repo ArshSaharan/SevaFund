@@ -1,8 +1,8 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { gsap, reducedMotion } from '../../animation';
 import { GATEWAY_RATE, gatewayFee, rupees } from '../../shared/campaign-format';
+import { AmountFieldComponent } from '../amount-field/amount-field.component';
 import { GuillocheComponent } from '../guilloche/guilloche.component';
 import { MARK_HOOKS_PATH } from '../logo/brand-mark';
 
@@ -34,7 +34,7 @@ function arc(r: number, a: number, b: number): string {
 @Component({
   selector: 'app-rupee-journey',
   standalone: true,
-  imports: [FormsModule, RouterLink, GuillocheComponent],
+  imports: [AmountFieldComponent, RouterLink, GuillocheComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './rupee-journey.component.html',
   styleUrl: './rupee-journey.component.css',
