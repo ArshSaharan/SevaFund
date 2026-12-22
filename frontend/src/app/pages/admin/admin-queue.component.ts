@@ -1,0 +1,165 @@
+import { Component, Input, inject } from '@angular/core';
+import { DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Campaign } from '../../models/campaign.model';
+import { categoryLabel, rupees } from '../../shared/campaign-format';
+import { ModerationQueueService } from './moderation-queue.service';
+import { plain } from './plain-words';
+
+/** The fundraisers in one list, each with its score, its warnings and the moderator’s decision. */
+@Component({
+  selector: 'app-admin-queue',
+  standalone: true,
+  imports: [DecimalPipe, FormsModule, NgClass, NgFor, NgIf, RouterLink],
+  template: `
+    <div class="loading-state" *ngIf="queue.loading()">
+      <p>Loading the queue…</p>
+    </div>
+
+    <p class="notice error" role="alert" *ngIf="queue.error()">{{ queue.error() }}</p>
+    <div class="empty-state card" *ngIf="!queue.loading() && !queue.error() && queue.withStatus(status).length === 0">
+      <h3>Nothing here</h3>
+      <p>There are no fundraisers in this list.</p>
+    </div>
+
+    <!-- Queue List -->
+    <div class="queue-stack" *ngIf="!queue.loading()">
+      <div class="queue-card card" *ngFor="let c of queue.withStatus(status)">
+        <div class="queue-card-top">
+          <div class="queue-primary-info">
+            <div class="queue-headline-row">
+              <h3>{{ c.title }}</h3>
+              <span class="status-chip" [ngClass]="'chip-' + (c.status || '').toLowerCase()">
+                {{ plain(c.status) }}
+              </span>
+            </div>
+
+            <div class="queue-meta-row">
+              <span>Cause: <strong>{{ categoryLabel(c.category) }}</strong></span>
+              <span>Place: <strong>{{ c.city }}, {{ c.state }}</strong></span>
+              <span *ngIf="c.hospital_name">Hospital: <strong>{{ c.hospital_name }}</strong></span>
+              <span>Goal: <strong>{{ rupees(c.goal_amount) }}</strong></span>
+            </div>
+
+            <p class="queue-excerpt">{{ c.short_description || c.subtitle || c.story }}</p>
+          </div>
+
+          <!-- AI Score Dial -->
+          <div
+            class="score-ring"
+            [class.ring-green]="((c.ai_trust_score ?? c.authenticity_score) || 0) >= 80"
+            [class.ring-amber]="((c.ai_trust_score ?? c.authenticity_score) || 0) >= 50 && ((c.ai_trust_score ?? c.authenticity_score) || 0) < 80"
+            [class.ring-red]="((c.ai_trust_score ?? c.authenticity_score) || 0) < 50"
+          >
+            <span class="ring-score">{{ (c.ai_trust_score ?? c.authenticity_score) !== undefined ? (c.ai_trust_score ?? c.authenticity_score) : '?' }}</span>
+            <span class="ring-lbl">Check score</span>
+          </div>
+        </div>
+
+        <!-- AI Dimension Scores Breakdown -->
+        <div class="ai-dims-bar" *ngIf="c.ai_dimension_scores">
+          <div class="dim-pill-item" *ngFor="let dim of getDimensions(c)">
+            <span>{{ dim.label }}: <strong>{{ dim.value | number:'1.0-0' }}%</strong></span>
+          </div>
+        </div>
+
+        <!-- Red Flags Alert -->
+        <div class="red-flags-alert" *ngIf="c.ai_red_flags && c.ai_red_flags.length > 0">
+          <div class="flag-line" *ngFor="let f of c.ai_red_flags">
+            {{ f }}
+          </div>
+        </div>
+
+        <!-- Moderation Decision Action Bar -->
+        <div class="decision-action-bar">
+          <input
+            class="input decision-input"
+            [(ngModel)]="queue.notes[c.id]"
+            placeholder="Reason for your decision (kept in the log)"
+          />
+
+          <div class="btn-group">
+            <a [routerLink]="['/campaigns', c.id]" class="btn btn-outline btn-sm">Open its page</a>
+
+            <button
+              class="btn btn-sm btn-primary"
+              (click)="queue.decide(c, 'APPROVE')"
+              [disabled]="queue.saving()[c.id]"
+            >
+              Approve
+            </button>
+
+            <button
+              class="btn btn-sm btn-outline"
+              (click)="queue.decide(c, 'REQUEST_MORE_INFO')"
+              [disabled]="queue.saving()[c.id]"
+            >
+              Ask for more
+            </button>
+
+            <button
+              class="btn btn-sm btn-reject"
+              (click)="queue.decide(c, 'REJECT')"
+              [disabled]="queue.saving()[c.id]"
+            >
+              Reject
+            </button>
+          </div>
+        </div>
+
+        <div class="decision-feedback mt-2" *ngIf="queue.decided()[c.id]">
+          {{ queue.decided()[c.id] }}
+        </div>
+      </div>
+    </div>
+  `,
+  styleUrl: './admin-panels.css',
+  styles: [`
+    :host { display: block; }
+    .queue-card { animation: settle 0.5s var(--ease-out) backwards; }
+    .queue-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .queue-card { padding: 22px; }
+    .queue-card-top { display: flex; justify-content: space-between; gap: 24px; }
+    .queue-headline-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+    .queue-meta-row { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-block: 6px 8px; font-size: 1rem; color: var(--ink-3); }
+    .queue-meta-row strong { font-weight: 400; color: var(--ink); }
+    .queue-excerpt { max-width: 46em; color: var(--ink-2); }
+
+    .score-ring { flex: none; text-align: right; }
+    .ring-score { display: block; font-size: 1.75rem; font-weight: 600; line-height: 1.1; }
+    .ring-lbl { font-size: 0.9375rem; color: var(--ink-3); white-space: nowrap; }
+    .ring-green .ring-score { color: var(--leaf); }
+    .ring-amber .ring-score { color: var(--warning); }
+    .ring-red .ring-score { color: var(--danger); }
+
+    .ai-dims-bar { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 14px; font-size: 1rem; color: var(--ink-3); }
+    .red-flags-alert { margin-top: 14px; padding: 12px 16px; border: 1px solid var(--warning-border); border-radius: var(--radius-sm); background: var(--warning-light); font-size: 1rem; }
+
+    .decision-action-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line-2); }
+    .decision-input { flex: 1 1 300px; min-height: 40px; padding-block: 6px; font-size: 1rem; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-reject { border-color: var(--danger); color: var(--danger); }
+    .btn-reject:hover:not(:disabled) { background: var(--danger-light); }
+    .decision-feedback { font-weight: 600; color: var(--leaf); }
+  `],
+})
+export class AdminQueueComponent {
+  /** Which fundraisers to list: 'all', or a status. */
+  @Input({ required: true }) status = 'all';
+  readonly queue = inject(ModerationQueueService);
+  readonly plain = plain;
+  readonly rupees = rupees;
+  readonly categoryLabel = categoryLabel;
+
+  getDimensions(c: Campaign): { label: string; value: number }[] {
+    const ds = c.ai_dimension_scores;
+    if (!ds) return [];
+    return [
+      { label: 'Specificity',   value: ds.specificity_score   || 0 },
+      { label: 'Benchmark Fit', value: ds.benchmark_score     || 0 },
+      { label: 'Documentation', value: ds.documentation_score || 0 },
+      { label: 'Urgency',       value: ds.urgency_score       || 0 },
+    ];
+  }
+}

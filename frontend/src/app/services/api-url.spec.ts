@@ -4,7 +4,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { environment as development } from '../../environments/environment.development';
-import { AdminComponent } from '../pages/admin/admin.component';
 import { AiService } from './ai.service';
 import { AuthService } from './auth.service';
 import { CampaignService } from './campaign.service';
@@ -53,10 +52,7 @@ describe('API address', () => {
     expectRequest(ai.uploadProofDocument(new File(['x'], 'x.txt')), '/documents/upload');
   });
 
-  it('is used by the decision log on the moderation page', () => {
-    const admin = TestBed.runInInjectionContext(() => new AdminComponent());
-    admin.loadAuditLogs();
-    http.expectOne(environment.apiUrl + '/admin/audit-logs').flush([]);
-    expect(admin.loadingAuditLogs()).toBeFalse();
+  it('is used for the decision log', () => {
+    expectRequest(TestBed.inject(CampaignService).getAuditLogs(), '/admin/audit-logs');
   });
 });

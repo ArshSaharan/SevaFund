@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Campaign, CampaignAudit, CampaignListResponse, CampaignQueue, CampaignUpdate, VerificationResult } from '../models/campaign.model';
+import { AuditLogEntry, Campaign, CampaignAudit, CampaignListResponse, CampaignQueue, CampaignUpdate, VerificationResult } from '../models/campaign.model';
 import { LISTED_MIN_SCORE } from '../shared/campaign-format';
 
 @Injectable({
@@ -81,6 +81,10 @@ export class CampaignService {
 
   verifyCampaign(id: number): Observable<VerificationResult> {
     return this.http.post<VerificationResult>(`${this.apiUrl}/campaigns/${id}/verify`, {});
+  }
+
+  getAuditLogs(): Observable<AuditLogEntry[]> {
+    return this.http.get<AuditLogEntry[]>(`${this.apiUrl}/admin/audit-logs`);
   }
 
   getAdminQueue(): Observable<CampaignQueue> {

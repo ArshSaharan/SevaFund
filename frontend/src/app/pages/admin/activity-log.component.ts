@@ -1,0 +1,89 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { apiErrorMessage } from '../../errors/api-error';
+import { AuditLogEntry } from '../../models/campaign.model';
+import { CampaignService } from '../../services/campaign.service';
+import { plain } from './plain-words';
+
+/** Every past decision, newest first as the server sends them. Reads the log each time it is opened. */
+@Component({
+  selector: 'app-activity-log',
+  standalone: true,
+  imports: [DatePipe, NgFor, NgIf],
+  template: `
+    <div class="audit-trail-card card">
+      <div class="card-header-row">
+        <div>
+          <h3>Decision log</h3>
+          <p class="card-subhead">Every decision, with its time and reason.</p>
+        </div>
+      </div>
+
+      <div class="loading-state" *ngIf="loading()">
+        <p>Loading the log…</p>
+      </div>
+
+      <div class="table-responsive" *ngIf="!loading() && entries().length > 0">
+        <table class="portal-table">
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Fundraiser</th>
+              <th>Change</th>
+              <th>Note</th>
+              <th>IP address</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of entries()">
+              <td>{{ log.created_at | date:'d MMM y, h:mm a' }}</td>
+              <td>#{{ log.target_id }}</td>
+              <td>{{ plain(log.previous_status) }} to <strong>{{ plain(log.new_status) }}</strong></td>
+              <td>{{ log.reason || '-' }}</td>
+              <td><code>{{ log.ip_address || 'not recorded' }}</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="notice error" role="alert" *ngIf="error()">{{ error() }}</p>
+      <div class="empty-state" *ngIf="!loading() && !error() && entries().length === 0">
+        <p>No decisions yet.</p>
+      </div>
+    </div>
+  `,
+  styleUrl: './admin-panels.css',
+  styles: [`
+    :host { display: block; }
+    .audit-trail-card { padding: 22px; animation: settle 0.5s var(--ease-out) backwards; }
+    .card-header-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; margin-bottom: 18px; }
+  `],
+})
+export class ActivityLogComponent implements OnInit {
+  private campaigns = inject(CampaignService);
+
+  readonly entries = signal<AuditLogEntry[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly plain = plain;
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set('');
+    this.campaigns.getAuditLogs().subscribe({
+      next: (res) => {
+        this.entries.set(res || []);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.entries.set([]);
+        this.error.set(apiErrorMessage(err, 'The log could not be loaded.'));
+        this.loading.set(false);
+      },
+    });
+  }
+}
