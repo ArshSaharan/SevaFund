@@ -5,7 +5,7 @@ import json
 
 from app.config import settings
 from app.schemas.ai import StoryEnhanceResponse
-from app.services.fraud_detector import analyze_cost_benchmark, format_inr
+from app.services.fraud_detector import format_inr
 
 logger = logging.getLogger("ai_assistant")
 
@@ -23,7 +23,7 @@ class AIAssistantService:
         target_audience: Optional[str] = "Community & Friends"
     ) -> StoryEnhanceResponse:
         """
-        Transforms rough notes into a transparent, trustworthy, well-structured Indian crowdfunding campaign story.
+        Turns rough notes into a plain first draft. It adds no facts: gaps are left as [bracketed blanks].
         """
         if self.api_key:
             try:
@@ -37,9 +37,9 @@ class AIAssistantService:
                 if llm_response:
                     return llm_response
             except Exception as e:
-                logger.warning(f"Gemini API story enhancer failed, using local Indian builder: {e}")
+                logger.warning(f"Gemini API story enhancer failed, using the local template: {e}")
 
-        # Local intelligent Indian generator
+        # Local template
         return self._enhance_with_local_templates(
             category=category,
             goal_amount=goal_amount,
@@ -54,75 +54,43 @@ class AIAssistantService:
         rough_notes: str,
         beneficiary_name: Optional[str]
     ) -> StoryEnhanceResponse:
-        name = beneficiary_name or "our family member"
-        cat_title = category.capitalize()
+        # The draft is published under the organiser's name, so it holds only what they told us.
+        # Anything they have not said yet is a [bracketed blank], never a guess.
+        name = (beneficiary_name or "").strip() or "[full name]"
         formatted_goal = format_inr(goal_amount)
-        
-        suggested_title = f"Help {name} Fight Through {cat_title} Emergency"
-        suggested_subtitle = f"Support urgent hospital care and treatment in India with 100% verified documentation."
-        
-        # Breakdown calculation in INR
-        primary_cost = round(goal_amount * 0.65, 2)
-        secondary_cost = round(goal_amount * 0.25, 2)
-        contingency_cost = round(goal_amount - primary_cost - secondary_cost, 2)
+        notes = rough_notes.strip() or "[What happened, and when]"
 
-        breakdown = [
-            {"item": f"Hospitalization, surgery & clinical procedures at hospital", "estimated_amount": primary_cost, "currency": "INR"},
-            {"item": "Post-operative medicines, ICU medicines & diagnostic scans", "estimated_amount": secondary_cost, "currency": "INR"},
-            {"item": "Emergency patient transport & essential family recovery support", "estimated_amount": contingency_cost, "currency": "INR"}
-        ]
+        if category.upper() in ("MEDICAL", "EMERGENCY"):
+            cost_lines = ["Hospital stay and procedures", "Medicines and tests", "Travel and care after discharge"]
+        else:
+            cost_lines = ["[first cost]", "[second cost]", "[any other cost]"]
+        costs = "\n".join(f"- ₹[amount]: {item}" for item in cost_lines)
 
-        p_str = format_inr(primary_cost)
-        s_str = format_inr(secondary_cost)
-        c_str = format_inr(contingency_cost)
+        structured_story = f"""I am raising {formatted_goal} for {name}.
 
-        structured_story = f"""### The Story
+{notes}
 
-{rough_notes.strip()}
+The treatment so far: [what has been done, and at which hospital]. The doctor is [doctor's name and department]. Next, they need [the treatment planned, and when].
 
----
+The money is for:
+{costs}
 
-### Why We Urgently Need Your Support
-
-A critical {category.lower()} emergency has struck {name}. While we have exhausted personal savings and family loans, the estimated treatment costs at the hospital amount to {formatted_goal}. 
-
-We are raising funds so that money does not stand in the way of saving {name}'s life.
-
----
-
-### Transparent Fund Utilization (INR)
-
-Every single rupee donated will be directly allocated towards verified treatment expenses:
-
-- **{p_str}**: Direct hospital admission, surgical theater charges, and specialist doctor fees
-- **{s_str}**: Prescribed pharmacy medicines, laboratory pathology tests, and supportive care
-- **{c_str}**: Post-discharge rehabilitation and emergency family medical buffer
-
----
-
-### How You Can Help
-
-1. **Donate via UPI / Cards**: Even ₹100, ₹500, or ₹2,000 creates an immediate impact.
-2. **Share on WhatsApp & Social Media**: Sharing this verified fundraiser link with your friends and society groups helps us reach kind-hearted donors across India.
-3. **Send Prayers & Blessings**: Please keep {name} in your thoughts and prayers for a speedy recovery.
-
-Thank you so much for your generosity and blessing."""
-
-        transparency_tips = [
-            "Upload an official signed Hospital Estimate Letter with patient UHID to earn the Verified Trust Shield.",
-            "Choose direct Hospital Bank Account settlement so donors know funds go directly to the hospital.",
-            "Post clinical milestone updates with doctor notes every 7-10 days."
-        ]
-
-        suggested_tags = [category.lower(), "india-medical-aid", "urgent-relief", "verified-fundraiser", "upi-enabled"]
+So far we have paid [amount] ourselves. [Insurance or a government scheme] covers [amount, or "nothing"]."""
 
         return StoryEnhanceResponse(
-            suggested_title=suggested_title,
-            suggested_subtitle=suggested_subtitle,
+            suggested_title=f"{category.capitalize()} costs for {name}",
+            suggested_subtitle=f"Raising {formatted_goal} for {name}.",
             structured_story=structured_story,
-            recommended_itemized_breakdown=breakdown,
-            transparency_tips=transparency_tips,
-            suggested_tags=suggested_tags
+            # Lines to fill in from the estimate; 0 means the organiser has not given an amount yet.
+            recommended_itemized_breakdown=[
+                {"item": item, "estimated_amount": 0.0, "currency": "INR"} for item in cost_lines
+            ],
+            transparency_tips=[
+                "Upload the hospital's written estimate, with the patient's name and UHID on it.",
+                "Copy the costs from the estimate. Do not round them up.",
+                "Ask for payouts to go to the hospital's bank account if you can.",
+            ],
+            suggested_tags=[category.lower()],
         )
 
     async def _enhance_with_gemini(
@@ -135,29 +103,34 @@ Thank you so much for your generosity and blessing."""
     ) -> Optional[StoryEnhanceResponse]:
         formatted_goal = format_inr(goal_amount)
         prompt = f"""
-You are an expert Crowdfunding Campaign Story Strategist specializing in authentic Indian medical and charity fundraisers (like Milaap and Ketto).
-Refine the organizer's rough notes into a compelling, transparent, and verified campaign pitch in Indian Rupees (INR).
+You help people in India write down why they are raising money. Turn the organiser's notes into a clear first draft
+that they will check and correct. It is published under their name and strangers decide from it whether to give money,
+so accuracy matters more than persuasion.
 
 DETAILS:
 - Category: {category}
-- Goal Amount: {formatted_goal} (INR)
-- Beneficiary: {beneficiary_name or 'Patient'}
-- Audience: {target_audience}
-- Organizer's Notes:
+- Goal amount: {formatted_goal}
+- Who it is for: {beneficiary_name or 'not given'}
+- Organiser's notes:
 {rough_notes}
 
-INSTRUCTIONS:
-1. Craft an empathetic title and subtitle (non-clickbait, high trust).
-2. Structure the story into 4 distinct sections: The Story, Why We Urgently Need Help, Transparent Fund Utilization (INR), and How You Can Support (WhatsApp sharing, UPI).
-3. Build a 3-4 item realistic cost breakdown in INR summing to {goal_amount}.
-4. Provide 3 specific tips to maximize donor trust in India (e.g. Hospital estimate letter with UHID, direct hospital settlement, 80G tax benefit if applicable).
-5. Provide 4 relevant search tags.
+RULES:
+1. Use only facts in the details and notes. Never invent or assume a diagnosis, hospital, doctor, date, cost, amount
+   already spent, family situation or feeling. Where a donor would want a fact that is missing, leave a blank in
+   square brackets that says what goes there, for example [doctor's name].
+2. Write in the first person, in short plain sentences, the way a person would tell a neighbour. Plain text only: no
+   markdown, headings, emojis, exclamation marks, slogans, prayers or pleas to share.
+3. Do not say that anything is verified, urgent, transparent or guaranteed, or that every rupee goes anywhere.
+4. List the costs one per line as "- ₹2,50,000: ICU stay", using only amounts in the notes. If there are none, write
+   "- ₹[amount]: [item]". Put only amounts from the notes in recommended_itemized_breakdown; otherwise leave it empty.
+5. The title says who, what for and where, in under 80 characters.
+6. Give 3 short tips about papers that would support this fundraiser, and up to 4 search tags.
 
 Respond ONLY with valid JSON in this format:
 {{
   "suggested_title": "string",
   "suggested_subtitle": "string",
-  "structured_story": "markdown formatted string",
+  "structured_story": "plain text",
   "recommended_itemized_breakdown": [
     {{"item": "string", "estimated_amount": float, "currency": "INR"}}
   ],
@@ -169,7 +142,7 @@ Respond ONLY with valid JSON in this format:
         headers = {"Content-Type": "application/json"}
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"}
+            "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}
         }
 
         async with httpx.AsyncClient(timeout=15.0) as client:

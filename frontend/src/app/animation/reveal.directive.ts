@@ -1,77 +1,54 @@
 import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnDestroy, inject } from '@angular/core';
-import { gsap, isBrowser, prefersReducedMotion, revealStart } from './gsap';
+import { gsap, onEnter, reducedMotion } from './motion';
 
-export type RevealVariant = '' | 'up' | 'fade' | 'scale' | 'left' | 'right' | 'clip';
+export type RevealVariant = '' | 'up' | 'fade' | 'left' | 'right' | 'wipe';
 
-const FROM: Record<Exclude<RevealVariant, '' | 'clip'>, gsap.TweenVars> = {
-  up: { autoAlpha: 0, y: 48 },
-  fade: { autoAlpha: 0 },
-  scale: { autoAlpha: 0, scale: 0.94, y: 24 },
-  left: { autoAlpha: 0, x: -56 },
-  right: { autoAlpha: 0, x: 56 },
+const FROM: Record<Exclude<RevealVariant, ''>, gsap.TweenVars> = {
+  up: { opacity: 0, y: 36 },
+  fade: { opacity: 0 },
+  left: { opacity: 0, x: -40 },
+  right: { opacity: 0, x: 40 },
+  wipe: { clipPath: 'inset(0% 0% 100% 0%)', y: 24 },
 };
 
 /**
- * Scroll-triggered entrance.
+ * An entrance that plays once, when the element comes into view.
  *
- *   <div appReveal>                       fade + rise when it scrolls into view
- *   <ul appReveal="scale" [revealStagger]="0.08">   animate the children in turn
- *   <img appReveal="clip">                wipe up from the bottom edge
+ *   <div appReveal>                             fade and rise
+ *   <ol appReveal [revealEach]="0.08">          the children, one after another
+ *   <dl appReveal="wipe">                       unrolls from the top, like a printed slip
  */
-@Directive({
-  selector: '[appReveal]',
-  standalone: true,
-})
+@Directive({ selector: '[appReveal]', standalone: true, host: { 'data-motion': '' } })
 export class RevealDirective implements AfterViewInit, OnDestroy {
   @Input('appReveal') variant: RevealVariant = '';
   @Input() revealDelay = 0;
-  /** When set, the host's direct children animate in sequence with this stagger. */
-  @Input() revealStagger: number | null = null;
-  /** Override the trigger point (any ScrollTrigger start value). Defaults to `revealStart()`. */
-  @Input() revealStart: string | null = null;
+  /** Seconds between children. When set, the children move and the host stays put. */
+  @Input() revealEach: number | null = null;
 
-  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private zone = inject(NgZone);
-  private ctx?: gsap.Context;
+  private tween?: gsap.core.Tween;
+  private cancel?: () => void;
 
   ngAfterViewInit(): void {
-    if (!isBrowser || prefersReducedMotion()) return;
-
-    const el = this.host.nativeElement;
-    const targets = this.revealStagger != null ? Array.from(el.children) : el;
-    const scrollTrigger = { trigger: el, start: this.revealStart ?? revealStart(), once: true };
+    if (reducedMotion()) return;
+    const targets = this.revealEach === null ? [this.host] : Array.from(this.host.children);
+    if (!targets.length) return;
 
     this.zone.runOutsideAngular(() => {
-      this.ctx = gsap.context(() => {
-        if (this.variant === 'clip') {
-          gsap.fromTo(
-            targets,
-            { clipPath: 'inset(100% 0% 0% 0%)' },
-            {
-              clipPath: 'inset(0% 0% 0% 0%)',
-              duration: 1.4,
-              delay: this.revealDelay,
-              stagger: this.revealStagger ?? 0,
-              clearProps: 'clipPath',
-              scrollTrigger,
-            },
-          );
-          return;
-        }
-
-        gsap.from(targets, {
-          ...FROM[this.variant || 'up'],
-          delay: this.revealDelay,
-          stagger: this.revealStagger ?? 0,
-          // hand transforms back to CSS so :hover effects keep working
-          clearProps: 'transform,opacity,visibility',
-          scrollTrigger,
-        });
-      }, el);
+      this.tween = gsap.from(targets, {
+        ...FROM[this.variant || 'up'],
+        delay: this.revealDelay,
+        stagger: this.revealEach ?? 0,
+        paused: true,
+        clearProps: 'transform,opacity,clipPath',
+      });
+      this.cancel = onEnter(this.host, () => this.tween?.play());
     });
   }
 
   ngOnDestroy(): void {
-    this.ctx?.revert();
+    this.cancel?.();
+    this.tween?.kill();
   }
 }

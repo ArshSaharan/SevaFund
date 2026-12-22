@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Campaign, CampaignListResponse, VerificationResult } from '../models/campaign.model';
+import { Campaign, CampaignAudit, CampaignListResponse, CampaignUpdate, VerificationResult } from '../models/campaign.model';
+import { LISTED_MIN_SCORE } from '../shared/campaign-format';
 
 @Injectable({
   providedIn: 'root'
@@ -17,6 +18,7 @@ export class CampaignService {
     search?: string,
     sortBy?: 'trending' | 'newest' | 'most_funded',
     minScore?: number,
+    status?: string,
   ): Observable<CampaignListResponse> {
     let params = new HttpParams().set('page', page).set('limit', limit);
     if (category && category !== 'ALL') {
@@ -31,14 +33,43 @@ export class CampaignService {
     if (minScore != null) {
       params = params.set('min_score', minScore);
     }
+    if (status) {
+      params = params.set('status', status);
+    }
     return this.http.get<CampaignListResponse>(`${this.apiUrl}/campaigns`, { params });
+  }
+
+  /**
+   * What the public pages list: fundraisers a moderator has approved. The API also returns ones still
+   * waiting for a decision unless a status is given, so always ask for ACTIVE here.
+   */
+  getListedCampaigns(options: {
+    page?: number;
+    limit?: number;
+    category?: string;
+    search?: string;
+    sortBy?: 'trending' | 'newest' | 'most_funded';
+    minScore?: number;
+  } = {}): Observable<CampaignListResponse> {
+    const minScore = Math.max(LISTED_MIN_SCORE, options.minScore ?? 0);
+    return this.getCampaigns(options.page, options.limit, options.category, options.search, options.sortBy, minScore, 'ACTIVE');
   }
 
   getCampaign(id: number): Observable<Campaign> {
     return this.http.get<Campaign>(`${this.apiUrl}/campaigns/${id}`);
   }
 
+  /** The latest result of the automatic checks. Responds 404 when the fundraiser has none on record. */
+  getCampaignAudit(id: number): Observable<CampaignAudit> {
+    return this.http.get<CampaignAudit>(`${this.apiUrl}/campaigns/${id}/audit`);
+  }
+
   /** @deprecated use getCampaign */
+  /** Organiser updates for a fundraiser, newest first as the backend returns them. */
+  getCampaignUpdates(id: number): Observable<CampaignUpdate[]> {
+    return this.http.get<CampaignUpdate[]>(`${this.apiUrl}/campaigns/${id}/updates`);
+  }
+
   getCampaignById(id: number): Observable<Campaign> {
     return this.getCampaign(id);
   }

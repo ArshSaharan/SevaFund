@@ -1,4 +1,4 @@
-import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -6,1211 +6,356 @@ import { Title } from '@angular/platform-browser';
 import { CampaignService } from '../../services/campaign.service';
 import { DonationService } from '../../services/donation.service';
 import { AuthService } from '../../services/auth.service';
-import { Campaign } from '../../models/campaign.model';
+import { Campaign, CampaignAudit, CampaignUpdate } from '../../models/campaign.model';
+import { PageHeadComponent } from '../../components/page-head/page-head.component';
+import { CountUpDirective, FillDirective, RevealDirective } from '../../animation';
 import { SmoothScrollService } from '../../services/smooth-scroll.service';
-import { CountUpDirective, RevealDirective, SpotlightDirective, celebrate, isBrowser } from '../../animation';
 import { RazorpayCheckout, loadRazorpayCheckout } from '../../services/razorpay-checkout';
+import {
+  LISTED_MIN_SCORE, beneficiaryOf, categoryLabel, documentLabel, gatewayFee, ownPhoto, percentRaised, placeOf, rupees, scoreOf, summaryOf,
+} from '../../shared/campaign-format';
+
+interface CostLine {
+  label: string;
+  amount: number;
+}
 
 @Component({
   selector: 'app-campaign-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, RevealDirective, CountUpDirective, SpotlightDirective],
+  imports: [CommonModule, FormsModule, RouterModule, PageHeadComponent, CountUpDirective, FillDirective, RevealDirective],
   template: `
-    <!-- Top Back Breadcrumb Bar -->
-    <div class="breadcrumb-strip">
-      <div class="container breadcrumb-inner">
-        <a routerLink="/campaigns" class="back-nav-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
-          <span>All causes</span>
-        </a>
-      </div>
+    <p class="container state" *ngIf="loading()">Loading the fundraiser…</p>
+
+    <div class="container state" *ngIf="!loading() && !campaign()">
+      <h1>We couldn’t find this fundraiser</h1>
+      <p>It may have been removed, or the link may be wrong.</p>
+      <a routerLink="/campaigns" class="btn btn-primary mt-4">See all fundraisers</a>
     </div>
 
-    <!-- Loading State -->
-    <div class="loading-state container" *ngIf="loading()">
-      <div class="loading-spinner"></div>
-      <p>Verifying campaign records & live data…</p>
-    </div>
+    <ng-container *ngIf="!loading() && campaign() as c">
+      <app-page-head class="detail-head" [heading]="c.title" [weave]="3 + (c.id % 5)">
+        <a before routerLink="/campaigns" class="text-link back">All fundraisers</a>
+        <p class="lede" *ngIf="summaryOf(c) as text">{{ text }}</p>
+      </app-page-head>
 
-    <!-- Error State -->
-    <div class="error-state container card" *ngIf="!loading() && !campaign()">
-      <h2>Fundraiser Not Found</h2>
-      <p>The campaign you requested may have been fulfilled, moved, or is under compliance audit.</p>
-      <a routerLink="/campaigns" class="btn btn-primary mt-3">Browse causes</a>
-    </div>
+      <div class="container layout">
+        <div class="story-col">
+          <!-- Anything that should stop a donor comes first -->
+          <p class="notice warn" role="status" *ngIf="blockedReason() as reason"><strong>Donations are off.</strong> {{ reason }}</p>
 
-    <!-- Main Detail Layout -->
-    <div class="detail-layout container" *ngIf="!loading() && campaign() as c">
-      <!-- Left Column: Story, Updates, Supporters -->
-      <div class="story-column">
-        <!-- Cover Image -->
-        <div class="cover-card card" appReveal="clip">
-          <img
-            [src]="c.cover_image_url || '/assets/default-campaign.jpg'"
-            [alt]="c.title"
-            class="cover-image"
-          />
+          <img *ngIf="ownPhoto(c.cover_image_url) as src" class="cover" [src]="src" [alt]="'Photo supplied by the organiser of ' + c.title" />
+
+          <dl class="record" appReveal="wipe">
+            <div class="record-row" *ngIf="beneficiaryOf(c) as name"><dt>For</dt><dd>{{ name }}</dd></div>
+            <div class="record-row" *ngIf="c.organizer_name"><dt>Organiser</dt><dd>{{ c.organizer_name }}</dd></div>
+            <div class="record-row"><dt>Cause</dt><dd>{{ categoryLabel(c.category) }}</dd></div>
+            <div class="record-row" *ngIf="c.hospital_name"><dt>Hospital</dt><dd>{{ c.hospital_name }}</dd></div>
+            <div class="record-row" *ngIf="placeOf(c) as place"><dt>Place</dt><dd>{{ place }}</dd></div>
+            <div class="record-row" *ngIf="c.direct_hospital_transfer"><dt>Payout</dt><dd>To the hospital’s bank account, as requested by the organiser</dd></div>
+            <div class="record-row" *ngIf="c.created_at"><dt>Started</dt><dd>{{ c.created_at | date: 'd MMMM y' }}</dd></div>
+            <div class="record-row" *ngIf="c.deadline"><dt>Closes</dt><dd>{{ c.deadline | date: 'd MMMM y' }}</dd></div>
+          </dl>
+
+          <section aria-labelledby="story-title">
+            <h2 id="story-title">In the organiser’s words</h2>
+            <div class="story"><p *ngFor="let p of paragraphs()" appReveal>{{ p }}</p></div>
+          </section>
+
+          <!-- Read from the organiser's own breakdown; left out when they did not give one -->
+          <section aria-labelledby="cost-title" *ngIf="costs().length > 1">
+            <h2 id="cost-title">What the money is for</h2>
+            <!-- The same figures as widths: each item's share of the total -->
+            <div class="split-bar" aria-hidden="true">
+              <span *ngFor="let line of costs(); let i = index" [style.flex-grow]="line.amount" [style.--i]="i"><i [appFill]="100" [fillDelay]="i * 0.25"></i></span>
+            </div>
+            <table class="table">
+              <thead><tr><th scope="col">Item</th><th scope="col" class="num">Amount</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let line of costs(); let i = index"><td><i class="key" [style.--i]="i"></i>{{ line.label }}</td><td class="num" [appCount]="line.amount"></td></tr>
+                <tr class="sum"><td>Total</td><td class="num">{{ rupees(costTotal()) }}</td></tr>
+              </tbody>
+            </table>
+            <p class="field-hint">These figures are the organiser’s.</p>
+          </section>
+
+          <section aria-labelledby="check-title">
+            <h2 id="check-title">What was checked</h2>
+            <dl class="record" appReveal="wipe">
+              <div class="record-row">
+                <dt>Moderator</dt>
+                <dd [ngClass]="statusClass(c)">{{ statusText(c) }}</dd>
+              </div>
+              <div class="record-row" *ngIf="scoreOf(c) as score">
+                <dt>Check score</dt>
+                <dd>{{ score }} out of 100<ng-container *ngIf="c.ai_verified_at">, on {{ c.ai_verified_at | date: 'd MMMM y' }}</ng-container></dd>
+              </div>
+              <ng-container *ngIf="audit() as a">
+                <div class="record-row"><dt>Cost is realistic</dt><dd class="score"><span>{{ a.dimensions.plausibility | number: '1.0-0' }} out of 100</span><i class="dial" aria-hidden="true"><b [appFill]="a.dimensions.plausibility"></b></i></dd></div>
+                <div class="record-row"><dt>Specific details</dt><dd class="score"><span>{{ a.dimensions.specificity | number: '1.0-0' }} out of 100</span><i class="dial" aria-hidden="true"><b [appFill]="a.dimensions.specificity"></b></i></dd></div>
+                <div class="record-row"><dt>No scam signs</dt><dd class="score"><span>{{ a.dimensions.red_flag_score | number: '1.0-0' }} out of 100</span><i class="dial" aria-hidden="true"><b [appFill]="a.dimensions.red_flag_score"></b></i></dd></div>
+                <div class="record-row"><dt>Documents</dt><dd class="score"><span>{{ a.dimensions.documentation | number: '1.0-0' }} out of 100</span><i class="dial" aria-hidden="true"><b [appFill]="a.dimensions.documentation"></b></i></dd></div>
+              </ng-container>
+              <div class="record-row">
+                <dt>Supplied</dt>
+                <dd>
+                  <ng-container *ngIf="!c.proof_documents?.length">No documents supplied</ng-container>
+                  <ul *ngIf="c.proof_documents?.length"><li *ngFor="let d of c.proof_documents">{{ documentLabel(d.doc_type) }}</li></ul>
+                </dd>
+              </div>
+            </dl>
+            <p class="field-hint">
+              Documents hold medical and identity details, so donors can’t open them here. The score is worked out by software;
+              a moderator makes the decision. <a routerLink="/trust" class="text-link">How we check, and what we can’t check</a>
+            </p>
+          </section>
+
+          <section aria-labelledby="updates-title">
+            <h2 id="updates-title">Updates from the organiser</h2>
+            <p class="muted" *ngIf="!updates().length">No updates yet.</p>
+            <article class="update" *ngFor="let u of updates()" appReveal>
+              <p class="when">{{ u.created_at | date: 'd MMMM y' }}</p>
+              <h3 *ngIf="u.title">{{ u.title }}</h3>
+              <p>{{ u.content }}</p>
+              <img *ngIf="ownPhoto(u.image_url) as src" [src]="src" alt="Photo supplied with this update" loading="lazy" />
+            </article>
+          </section>
+
+          <section aria-labelledby="donors-title">
+            <h2 id="donors-title">Donations</h2>
+            <p class="muted" *ngIf="!donors().length">No donations yet.</p>
+            <div class="table-wrap" *ngIf="donors().length">
+              <table class="table">
+                <thead><tr><th scope="col">Donor</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr></thead>
+                <tbody>
+                  <tr *ngFor="let d of donors()">
+                    <td>
+                      {{ d.donor_name || 'Anonymous Supporter' }}
+                      <span class="message" *ngIf="d.message || d.support_message">{{ d.message || d.support_message }}</span>
+                    </td>
+                    <td class="date">{{ d.created_at | date: 'd MMM y' }}</td>
+                    <td class="num">{{ rupees(d.amount) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="field-hint" *ngIf="donors().length >= 20">Showing the 20 most recent.</p>
+          </section>
         </div>
 
-        <!-- Meta Header Strip -->
-        <div class="campaign-header-block" appReveal>
-          <div class="meta-pills-row">
-            <span class="badge badge-primary">{{ c.category }}</span>
-
-            <span
-              class="trust-score-pill"
-              [class.verified]="((c.ai_trust_score || c.authenticity_score) || 0) >= 80"
-              [class.review]="((c.ai_trust_score || c.authenticity_score) || 0) >= 50 && ((c.ai_trust_score || c.authenticity_score) || 0) < 80"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              </svg>
-              <span>{{ ((c.ai_trust_score || c.authenticity_score) || 0) >= 80 ? 'AI Verified Cause' : 'Under Review' }}</span>
-            </span>
-
-            <span class="hospital-pill" *ngIf="c.hospital_name">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              </svg>
-              {{ c.hospital_name }}
-            </span>
-          </div>
-
-          <h1 class="campaign-headline">{{ c.title }}</h1>
-
-          <div class="organizer-attribution">
-            <div class="organizer-avatar" aria-hidden="true">
-              <ng-container *ngIf="c.organizer_name; else organiserIcon">{{ c.organizer_name[0] }}</ng-container>
-              <ng-template #organiserIcon>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
-                </svg>
-              </ng-template>
+        <aside class="give" #donatePanel aria-label="Donate">
+          <div class="give-card">
+            <p class="raised"><strong [appCount]="c.current_amount"></strong> raised</p>
+            <div class="bar" role="progressbar" [attr.aria-valuenow]="percentRaised(c)" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="percentRaised(c) + '% of the goal raised'">
+              <span [appFill]="percentRaised(c)"></span>
             </div>
-            <div class="organizer-meta">
-              <span *ngIf="c.organizer_name">Organised by <strong>{{ c.organizer_name }}</strong></span>
-              <span *ngIf="!c.organizer_name">Campaign organiser</span>
-              <span class="location-txt" *ngIf="c.city || c.state">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle>
-                </svg>
-                {{ c.city }}{{ c.city && c.state ? ', ' : '' }}{{ c.state }}
-              </span>
-            </div>
-          </div>
-        </div>
+            <p class="of">of {{ rupees(c.goal_amount) }}, from {{ c.donor_count || 0 }} {{ c.donor_count === 1 ? 'donor' : 'donors' }}</p>
 
-        <!-- Story Article Body -->
-        <div class="story-content card" appReveal>
-          <h2 class="subhead">The Patient's Story</h2>
-          <div class="story-prose" [innerHTML]="formatStory(c.story)"></div>
-        </div>
-
-        <!-- Campaign Updates Section -->
-        <div class="updates-card card" *ngIf="c.updates && c.updates.length > 0" appReveal>
-          <h3 class="subhead">Verified Updates</h3>
-          <div class="update-entry" *ngFor="let u of c.updates">
-            <span class="update-date">{{ u.created_at | date:'mediumDate' }}</span>
-            <p class="update-text">{{ u.content }}</p>
-          </div>
-        </div>
-
-        <!-- Recent Supporters List -->
-        <div class="donors-card card" appReveal>
-          <div class="donors-header">
-            <h3 class="subhead">Recent Supporters</h3>
-            <span class="donor-total-count">{{ donors().length }} Contributions</span>
-          </div>
-
-          <div *ngIf="donors().length === 0" class="no-donors-prompt">
-            Be the first supporter to back this cause today.
-          </div>
-
-          <div class="donor-list" *ngIf="donors().length > 0" appReveal="up" [revealStagger]="0.07">
-            <div class="donor-row" *ngFor="let d of donors(); let i = index">
-              <div class="donor-circle" [attr.data-tint]="i % 5">{{ d.donor_name ? d.donor_name[0] : 'S' }}</div>
-              <div class="donor-details">
-                <div class="donor-name-amount">
-                  <strong>{{ d.donor_name || 'Anonymous Supporter' }}</strong>
-                  <span class="donor-amount">₹{{ formatINR(d.amount) }}</span>
+            <form (ngSubmit)="submitDonation()" *ngIf="!donationSuccess() && !blockedReason()">
+              <fieldset>
+                <legend class="form-label">Amount</legend>
+                <div class="amounts">
+                  <button type="button" *ngFor="let amt of quickAmounts" [class.on]="donationAmount === amt" [attr.aria-pressed]="donationAmount === amt" (click)="donationAmount = amt">{{ rupees(amt) }}</button>
                 </div>
-                <p class="donor-blessing" *ngIf="d.message || d.support_message">
-                  "{{ d.message || d.support_message }}"
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Column: Sticky Donation Card & AI Trust Panel -->
-      <div class="donation-sidebar">
-        <div class="sticky-card-wrap" appReveal [revealDelay]="0.15">
-          <div class="donate-panel card" #donatePanel>
-            <!-- Funding Progress -->
-            <div class="progress-hero">
-              <div class="raised-number-row">
-                <span class="raised-huge">
-                  <span [appCountUp]="inrValue(c.current_amount)" [countDecimals]="inrDecimals(c.current_amount)"
-                        countPrefix="₹" [countSuffix]="inrUnit(c.current_amount)" [countDuration]="1.8">₹{{ formatINR(c.current_amount) }}</span>
-                </span>
-                <span class="goal-label">raised of ₹{{ formatINR(c.goal_amount) }} goal</span>
-                <span class="percent-badge">
-                  <span [appCountUp]="getProgress(c)" countSuffix="%" [countDuration]="1.8">{{ getProgress(c) }}%</span> funded
-                </span>
-              </div>
-
-              <div class="progress-track-bar" role="progressbar" [attr.aria-valuenow]="getProgress(c)" aria-valuemin="0"
-                   aria-valuemax="100" [attr.aria-label]="getProgress(c) + '% funded'">
-                <div class="progress-fill-bar" [class.sheen]="getProgress(c) > 0"
-                     [style.width.%]="barReady() ? getProgress(c) : 0"></div>
-              </div>
-
-              <div class="progress-meta-row">
-                <span><strong [appCountUp]="c.donor_count || 0" [countDuration]="1.6">{{ c.donor_count || 0 }}</strong> backers</span>
-                <span class="days-chip" [class.is-ongoing]="!c.deadline">{{ daysLabel(c) }}</span>
-              </div>
-            </div>
-
-            <!-- AI Trust Score Inspection Box -->
-            <div class="ai-inspection-box" *ngIf="c.ai_trust_score || c.authenticity_score">
-              <div class="ai-box-header">
-                <div class="ai-box-title">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="ai-shield" aria-hidden="true">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                  </svg>
-                  <span>AI Cost Benchmark Score</span>
+                <label class="sr-only" for="give-amount">Another amount in rupees</label>
+                <div class="amount-field">
+                  <span aria-hidden="true">₹</span>
+                  <input id="give-amount" type="number" inputmode="numeric" class="input" [(ngModel)]="donationAmount" name="amount" min="10" required />
                 </div>
-                <span class="ai-score-pill">{{ c.ai_trust_score ?? c.authenticity_score }}/100</span>
+              </fieldset>
+
+              <dl class="fees">
+                <div><dt>SevaFund’s fee</dt><dd>₹0</dd></div>
+                <div><dt>Razorpay’s fee, 2% plus GST</dt><dd>−{{ rupees(gatewayFee(donationAmount)) }}</dd></div>
+                <div class="net"><dt>Goes to the fundraiser</dt><dd [appCount]="donationAmount - gatewayFee(donationAmount)"></dd></div>
+              </dl>
+
+              <div class="field">
+                <label class="form-label" for="d-name">Your name <span>(optional)</span></label>
+                <input id="d-name" type="text" class="input" [(ngModel)]="donorName" name="donor_name" autocomplete="name" />
+              </div>
+              <label class="check-line">
+                <input type="checkbox" [(ngModel)]="isAnonymous" name="is_anonymous" />
+                Hide my name on this page
+              </label>
+              <div class="field">
+                <label class="form-label" for="d-email">Email <span>(optional)</span></label>
+                <input id="d-email" type="email" class="input" [(ngModel)]="donorEmail" name="donor_email" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label class="form-label" for="d-phone">Mobile number <span>(optional)</span></label>
+                <input id="d-phone" type="tel" class="input" [(ngModel)]="donorPhone" name="donor_phone" maxlength="10" autocomplete="tel-national" />
+              </div>
+              <div class="field" *ngIf="c.is_80g_tax_exempt">
+                <label class="form-label" for="d-pan">PAN <span>(only for a Section 80G receipt)</span></label>
+                <input id="d-pan" type="text" class="input pan" [(ngModel)]="donorPan" name="donor_pan" maxlength="10" autocomplete="off" />
+                <span class="field-hint">The organiser has marked this fundraiser as eligible for 80G.</span>
+              </div>
+              <div class="field">
+                <label class="form-label" for="d-msg">Message <span>(optional, shown on this page)</span></label>
+                <textarea id="d-msg" class="input" [(ngModel)]="donorMessage" name="message" rows="2"></textarea>
               </div>
 
-              <div class="ai-dim-grid" *ngIf="c.ai_dimension_scores">
-                <div class="dim-stat">
-                  <span class="dim-lbl">Specificity</span>
-                  <div class="dim-progress"><div [style.width.%]="c.ai_dimension_scores.specificity_score"></div></div>
-                  <span class="dim-val">{{ c.ai_dimension_scores.specificity_score | number:'1.0-0' }}%</span>
-                </div>
-                <div class="dim-stat">
-                  <span class="dim-lbl">Cost Benchmark</span>
-                  <div class="dim-progress"><div [style.width.%]="c.ai_dimension_scores.benchmark_score"></div></div>
-                  <span class="dim-val">{{ c.ai_dimension_scores.benchmark_score | number:'1.0-0' }}%</span>
-                </div>
-                <div class="dim-stat">
-                  <span class="dim-lbl">Documentation</span>
-                  <div class="dim-progress"><div [style.width.%]="c.ai_dimension_scores.documentation_score"></div></div>
-                  <span class="dim-val">{{ c.ai_dimension_scores.documentation_score | number:'1.0-0' }}%</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 80G Tax Exemption Note -->
-            <div class="tax-saver-banner" *ngIf="c.is_80g_tax_exempt">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-              </svg>
-              <div class="tax-saver-text">
-                <strong>Section 80G Tax Exemption Eligible</strong>
-                <span>Tax exemption receipt will be issued instantly upon payment.</span>
-              </div>
-            </div>
-
-            <!-- Donation Form -->
-            <form class="donation-form" (ngSubmit)="submitDonation()" *ngIf="!donationSuccess()">
-              <label class="form-label">Select Contribution</label>
-              <div class="amount-pills">
-                <button
-                  type="button"
-                  class="amt-btn"
-                  *ngFor="let amt of quickAmounts"
-                  [class.active]="donationAmount === amt"
-                  (click)="donationAmount = amt"
-                >
-                  ₹{{ amt | number }}
-                </button>
-              </div>
-
-              <div class="custom-amt-input-wrap">
-                <span class="currency-prefix">₹</span>
-                <input
-                  type="number"
-                  class="input custom-amt-input"
-                  placeholder="Or enter custom amount"
-                  [(ngModel)]="donationAmount"
-                  name="amount"
-                  min="10"
-                  required
-                />
-              </div>
-
-              <!-- Payment: every method is completed inside Razorpay Checkout; the server records the gift only after verifying it -->
-              <div class="secure-checkout mt-3">
-                <div class="secure-head">
-                  <span class="secure-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                  </span>
-                  <div>
-                    <strong>Secure checkout by Razorpay</strong>
-                    <span>Choose UPI, a card or netbanking in Razorpay's window. Your gift is recorded only after Razorpay confirms the payment.</span>
-                  </div>
-                </div>
-                <div class="method-chips" aria-label="Accepted payment methods">
-                  <span>UPI</span><span>Cards</span><span>Netbanking</span><span>Wallets</span>
-                </div>
-              </div>
-
-              <!-- Donor Details -->
-              <div class="donor-fields-block mt-3">
-                <label class="form-label">Donor Information</label>
-                <div class="form-fields-grid">
-                  <input
-                    type="text"
-                    class="input"
-                    placeholder="Full Name (optional)"
-                    [(ngModel)]="donorName"
-                    name="donor_name"
-                  />
-                  <input
-                    type="email"
-                    class="input"
-                    placeholder="Email for 80G receipt"
-                    [(ngModel)]="donorEmail"
-                    name="donor_email"
-                  />
-                </div>
-
-                <div class="form-fields-grid mt-2">
-                  <input
-                    type="tel"
-                    class="input"
-                    placeholder="Mobile number (10 digits)"
-                    [(ngModel)]="donorPhone"
-                    name="donor_phone"
-                    maxlength="10"
-                  />
-                  <input
-                    *ngIf="c.is_80g_tax_exempt"
-                    type="text"
-                    class="input"
-                    placeholder="PAN Card (for 80G claim)"
-                    [(ngModel)]="donorPan"
-                    name="donor_pan"
-                    style="text-transform:uppercase"
-                    maxlength="10"
-                  />
-                </div>
-
-                <textarea
-                  class="input mt-2"
-                  placeholder="Words of blessing or support for the patient…"
-                  [(ngModel)]="donorMessage"
-                  name="message"
-                  rows="2"
-                ></textarea>
-
-                <label class="anon-checkbox mt-2">
-                  <input type="checkbox" [(ngModel)]="isAnonymous" name="is_anonymous" />
-                  <span>Make my donation anonymous on the public supporters list</span>
-                </label>
-              </div>
-
-              <!-- Submit CTA -->
-              <button
-                type="submit"
-                class="btn btn-primary btn-full btn-lg donate-submit-btn mt-4"
-                [disabled]="donating() || donationAmount < 10"
-              >
-                <span class="btn-spinner" *ngIf="donating()" aria-hidden="true"></span>
-                <svg *ngIf="!donating()" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-                <span>{{ donating() ? 'Opening secure checkout…' : 'Donate ₹' + (donationAmount | number) }}</span>
+              <button type="submit" class="btn btn-primary btn-full" [disabled]="donating() || donationAmount < 10">
+                {{ donating() ? 'Opening Razorpay…' : 'Donate ' + rupees(donationAmount) }}
               </button>
-
-              <div class="error-banner mt-2" *ngIf="donationError()">{{ donationError() }}</div>
+              <p class="field-hint">
+                You pay in Razorpay’s window, by UPI, card or netbanking. SevaFund never sees your card or bank details.
+              </p>
+              <p class="notice error mt-3" role="alert" *ngIf="donationError()">{{ donationError() }}</p>
             </form>
 
-            <!-- Donation Success / 80G Receipt Confirmation -->
-            <div class="receipt-success-state" *ngIf="donationSuccess()" role="status">
-              <svg class="success-check" width="64" height="64" viewBox="0 0 52 52" aria-hidden="true">
-                <circle class="success-check-ring" cx="26" cy="26" r="24"></circle>
-                <path class="success-check-tick" d="M15 27l7 7 15-16"></path>
-              </svg>
-              <h3>Thank you. Your gift is in.</h3>
-              <p class="receipt-thank-msg">
-                Your contribution of <strong>₹{{ (receipt()?.amount || donationAmount) | number }}</strong> was confirmed by Razorpay and recorded for
-                <strong>{{ c.beneficiary_name || c.title }}</strong>.
-              </p>
-
-              <div class="receipt-audit-box">
-                <div class="receipt-row">
-                  <span>Transaction Ref</span>
-                  <code>{{ receipt()?.transaction_ref || receipt()?.transaction_id }}</code>
-                </div>
-                <div class="receipt-row" *ngIf="receipt()?.tax_exemption_80g_number">
-                  <span>80G Certificate No.</span>
-                  <strong class="receipt-tax-code">{{ receipt()?.tax_exemption_80g_number }}</strong>
-                </div>
-                <div class="receipt-row">
-                  <span>Platform Fee</span>
-                  <strong class="text-green">₹0.00 (100% Passed Directly)</strong>
-                </div>
-              </div>
-
-              <div class="receipt-btn-group mt-3">
-                <button class="btn btn-outline btn-sm" (click)="printReceipt()">Print 80G Receipt</button>
-                <button class="btn btn-primary btn-sm" (click)="donationSuccess.set(false)">Donate Again</button>
-              </div>
+            <div class="receipt" *ngIf="donationSuccess()" role="status">
+              <h2>Thank you. Your donation is recorded.</h2>
+              <p>Razorpay confirmed {{ rupees(paidAmount()) }} for {{ c.beneficiary_name || c.title }}.</p>
+              <dl class="fees">
+                <div><dt>Reference</dt><dd>{{ receipt()?.transaction_ref || receipt()?.transaction_id }}</dd></div>
+                <div *ngIf="receipt()?.tax_exemption_80g_number"><dt>80G receipt no.</dt><dd>{{ receipt()?.tax_exemption_80g_number }}</dd></div>
+                <div><dt>SevaFund’s fee</dt><dd>₹0</dd></div>
+                <div><dt>Razorpay’s fee</dt><dd>−{{ rupees(gatewayFee(paidAmount())) }}</dd></div>
+                <div class="net"><dt>Goes to the fundraiser</dt><dd>{{ rupees(paidAmount() - gatewayFee(paidAmount())) }}</dd></div>
+              </dl>
+              <button class="btn btn-outline btn-full" type="button" (click)="printReceipt()">Print this page</button>
+              <button class="btn btn-ghost btn-full" type="button" (click)="donationSuccess.set(false)">Donate again</button>
             </div>
           </div>
 
-          <!-- Share Fundraiser Card -->
-          <div class="share-box card mt-4">
-            <h4 class="share-title">Amplify This Fundraiser</h4>
-            <p class="share-desc">Know someone who could help? Share this fundraiser with them.</p>
-            <div class="share-actions-row">
-              <button class="btn btn-outline btn-sm share-btn" (click)="shareWhatsApp(c)">
-                WhatsApp
-              </button>
-              <button class="btn btn-outline btn-sm share-btn" (click)="copyLink()">
-                Copy Link
-              </button>
-            </div>
-            <p class="copied-indicator mt-2" *ngIf="copied()">Link copied to clipboard ✓</p>
+          <div class="share" *ngIf="!blockedReason()">
+            <button class="btn btn-outline btn-sm" type="button" (click)="shareWhatsApp(c)">Share on WhatsApp</button>
+            <button class="btn btn-outline btn-sm" type="button" (click)="copyLink()">{{ copied() ? 'Link copied' : 'Copy link' }}</button>
           </div>
-        </div>
+        </aside>
       </div>
 
-      <!-- Phones: the donation form sits below the story, so keep a way to reach it close at hand -->
-      <div class="mobile-donate-bar" [class.is-hidden]="!showDonateBar()">
-        <div class="mdb-meta">
-          <strong>₹{{ formatINR(c.current_amount) }} <span>raised</span></strong>
-          <span class="mdb-track" aria-hidden="true"><span [style.width.%]="getProgress(c)"></span></span>
-          <span>{{ getProgress(c) }}% of ₹{{ formatINR(c.goal_amount) }}</span>
-        </div>
-        <button class="btn btn-primary" type="button" (click)="scrollToDonate()" [attr.tabindex]="showDonateBar() ? null : -1">
-          Donate
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-            <line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline>
-          </svg>
-        </button>
+      <!-- On phones the form sits below the story, so keep a way to reach it -->
+      <div class="give-bar" *ngIf="showDonateBar() && !blockedReason()">
+        <p><strong>{{ rupees(c.current_amount) }}</strong> of {{ rupees(c.goal_amount) }}</p>
+        <button class="btn btn-primary btn-sm" type="button" (click)="scrollToDonate()">Donate</button>
       </div>
-    </div>
+    </ng-container>
   `,
   styles: [`
-    .breadcrumb-strip {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 0;
-    }
+    .state { min-height: 70vh; padding-block: calc(var(--navbar-height) + 72px) 64px; }
+    .state h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
+    .state h1 + p { margin-top: 12px; }
+    .back { display: inline-block; margin-bottom: 20px; font-size: 1rem; }
+    .muted { color: var(--ink-3); }
 
-    .back-nav-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--slate-600);
-      transition: color 0.15s ease;
-    }
-
-    .back-nav-btn:hover {
-      color: var(--primary);
-    }
-
-    .detail-layout {
+    .layout {
       display: grid;
-      grid-template-columns: 1fr 400px;
-      gap: 36px;
-      padding: 32px var(--space-5) 80px;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 40px clamp(32px, 5vw, 72px);
       align-items: start;
+      padding-block: clamp(36px, 4vw, 64px) var(--section-y);
     }
 
-    /* Left Story Column */
-    .story-column {
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-    }
-
-    .cover-card {
-      height: 380px;
-      border-radius: var(--radius-xl);
-      overflow: hidden;
-    }
-
-    .cover-image {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 1.4s var(--ease-expo);
-    }
-
-    .cover-card:hover .cover-image { transform: scale(1.035); }
-
-    .campaign-header-block {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .meta-pills-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .trust-score-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: var(--radius-full);
-      font-size: 11.5px;
-      font-weight: 700;
-    }
-
-    .trust-score-pill.verified {
-      background: var(--success-light);
-      color: var(--success);
-      border: 1px solid var(--success-border);
-    }
-
-    .trust-score-pill.review {
-      background: var(--warning-light);
-      color: var(--warning);
-      border: 1px solid var(--warning-border);
-    }
-
-    .hospital-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: var(--secondary);
-      font-weight: 600;
-    }
-
-    .campaign-headline {
-      font-size: clamp(1.8rem, 3vw, 2.5rem);
-      font-weight: 600;
-      color: var(--slate-900);
-      line-height: 1.2;
-      letter-spacing: -0.02em;
-    }
-
-    .organizer-attribution {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 4px;
-    }
-
-    .organizer-avatar {
-      width: 36px;
-      height: 36px;
-      flex-shrink: 0;
-      border-radius: 50%;
-      background: var(--primary-light);
-      color: var(--primary);
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .organizer-meta {
-      display: flex;
-      flex-direction: column;
-      font-size: 13.5px;
-      color: var(--slate-600);
-    }
-
-    .location-txt {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      color: var(--slate-500);
-    }
-
-    /* Story Card */
-    .story-content {
-      padding: 32px;
-    }
-
-    .subhead {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--slate-900);
-      margin-bottom: 18px;
-      letter-spacing: -0.01em;
-    }
-
-    .story-prose {
-      font-size: 15px;
-      line-height: 1.8;
-      color: var(--slate-700);
-    }
-
-    /* Updates */
-    .updates-card {
-      padding: 28px;
-    }
-
-    .update-entry {
-      border-left: 2px solid var(--primary);
-      padding-left: 16px;
-      margin-bottom: 18px;
-    }
-
-    .update-date {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--slate-400);
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    .update-text {
-      font-size: 14px;
-      color: var(--slate-700);
-      line-height: 1.6;
-    }
-
-    /* Supporters */
-    .donors-card {
-      padding: 28px;
-    }
-
-    .donors-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 18px;
-    }
-
-    .donors-header .subhead {
-      margin-bottom: 0;
-    }
-
-    .donor-total-count {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--slate-500);
-    }
-
-    .no-donors-prompt {
-      font-size: 14px;
-      color: var(--slate-500);
-      padding: 20px 0;
-    }
-
-    .donor-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .donor-row {
-      display: flex;
-      gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border-light);
-    }
-
-    .donor-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .donor-circle {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: var(--primary-light);
-      color: var(--primary);
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-size: 13px;
-    }
-
-    .donor-circle[data-tint="1"] { background: var(--success-light); color: var(--leaf); }
-    .donor-circle[data-tint="2"] { background: color-mix(in srgb, var(--violet) 14%, transparent); color: var(--violet); }
-    .donor-circle[data-tint="3"] { background: color-mix(in srgb, #FFB547 22%, transparent); color: var(--accent-ink); }
-    .donor-circle[data-tint="4"] { background: var(--slate-100); color: var(--ink-2); }
-
-    .donor-details {
-      flex: 1;
-    }
-
-    .donor-name-amount {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 14px;
-    }
-
-    .donor-amount {
-      font-family: var(--font-heading);
-      font-weight: 700;
-      color: var(--primary);
-    }
-
-    .donor-blessing {
-      font-size: 12.5px;
-      font-style: italic;
-      color: var(--slate-500);
-      margin-top: 2px;
-    }
-
-    /* Sidebar / Sticky Card */
-    .donation-sidebar {
-      position: sticky;
-      top: 90px;
-    }
+    .story-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(44px, 5vw, 72px); }
+    .story-col h2 { margin-bottom: 14px; }
+    .cover { width: 100%; max-height: 460px; object-fit: cover; border-radius: var(--radius-sm); }
 
-    .donate-panel {
-      position: relative;
-      padding: 28px;
-      overflow: hidden;
-    }
-
-    /* A thin saffron-to-leaf rule along the top of the panel */
-    .donate-panel::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, var(--accent), #FFB547 55%, var(--leaf));
-    }
-
-    .progress-hero {
-      margin-bottom: 20px;
-    }
-
-    .raised-number-row {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      margin-bottom: 14px;
-    }
-
-    .raised-huge {
-      font-family: var(--font-heading);
-      font-size: 34px;
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: var(--slate-900);
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-    }
-
-    .goal-label {
-      font-size: 13px;
-      color: var(--slate-500);
-      margin-top: 4px;
-    }
-
-    .percent-badge {
-      margin-top: 10px;
-      padding: 3px 10px;
-      border-radius: var(--radius-full);
-      background: var(--primary-light);
-      color: var(--accent-ink);
-      font-size: 12px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .progress-track-bar {
-      width: 100%;
-      height: 10px;
-      background: var(--slate-200);
-      border-radius: var(--radius-full);
-      overflow: hidden;
-      margin-bottom: 8px;
-    }
-
-    .progress-fill-bar {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--leaf)));
-      border-radius: var(--radius-full);
-      transition: width 1.8s var(--ease-expo);
-      max-width: 100%;
-    }
-
-    .progress-meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 4px;
-      font-size: 13px;
-      color: var(--slate-600);
-    }
-
-    .days-chip {
-      padding: 3px 10px;
-      border-radius: var(--radius-full);
-      background: var(--slate-100);
-      color: var(--ink-2);
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .days-chip.is-ongoing {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--success-light);
-      color: var(--leaf);
-    }
-
-    .days-chip.is-ongoing::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: currentColor;
-      animation: pulse-dot 2s infinite;
-    }
-
-    /* AI Inspection Box */
-    .ai-inspection-box {
-      background: var(--slate-50);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 14px;
-      margin-bottom: 18px;
-    }
-
-    .ai-box-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .ai-shield { color: var(--leaf); }
-
-    .ai-box-title {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--slate-800);
-    }
-
-    .ai-score-pill {
-      font-size: 11.5px;
-      font-weight: 700;
-      background: var(--secondary-light);
-      color: var(--secondary);
-      padding: 2px 8px;
-      border-radius: var(--radius-full);
-    }
-
-    .ai-dim-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .dim-stat {
-      display: grid;
-      grid-template-columns: 90px 1fr 34px;
-      gap: 8px;
-      align-items: center;
-      font-size: 11.5px;
-    }
-
-    .dim-lbl {
-      color: var(--slate-500);
-    }
-
-    .dim-progress {
-      height: 4px;
-      background: var(--slate-200);
-      border-radius: var(--radius-full);
-      overflow: hidden;
-    }
-
-    .dim-progress div {
-      height: 100%;
-      background: var(--secondary);
-    }
-
-    .dim-val {
-      font-weight: 700;
-      color: var(--slate-700);
-      text-align: right;
-    }
-
-    /* Tax Saver */
-    .tax-saver-banner {
-      display: flex;
-      gap: 10px;
-      background: var(--violet-soft);
-      border: 1px solid var(--violet-line);
-      color: var(--violet);
-      padding: 12px;
-      border-radius: var(--radius-md);
-      margin-bottom: 20px;
-      align-items: flex-start;
-    }
-
-    .tax-saver-text {
-      display: flex;
-      flex-direction: column;
-      font-size: 12px;
-      color: var(--violet);
-      line-height: 1.4;
-    }
-
-    /* Form */
-    .amount-pills {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .amt-btn {
-      padding: 8px 10px;
-      border-radius: var(--radius-md);
-      border: 1.5px solid var(--border);
-      background: var(--surface);
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--slate-700);
-      cursor: pointer;
-      font-variant-numeric: tabular-nums;
-      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease,
-                  transform 0.35s var(--ease-spring), box-shadow 0.3s var(--ease-expo);
-    }
-
-    .amt-btn:hover {
-      border-color: var(--slate-300);
-      background: var(--slate-50);
-      transform: translateY(-2px);
-    }
-
-    .amt-btn:active { transform: scale(0.95); transition-duration: 0.1s; }
-
-    .amt-btn.active {
-      border-color: var(--primary);
-      background: var(--primary-light);
-      color: var(--primary);
-      box-shadow: 0 6px 16px -8px var(--accent-glow);
-    }
-
-    .custom-amt-input-wrap {
-      position: relative;
-    }
-
-    .currency-prefix {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-weight: 700;
-      color: var(--slate-400);
-      font-size: 15px;
-    }
-
-    .custom-amt-input {
-      padding-left: 30px;
-      font-size: 15px;
-      font-weight: 700;
-    }
+    .story { max-width: 40em; color: var(--ink-2); }
+    .story p { white-space: pre-line; overflow-wrap: anywhere; }
+    .story p + p { margin-top: 1em; }
 
-    /* Secure checkout */
-    .secure-checkout {
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      background: var(--slate-50);
-    }
+    .sum td { border-bottom: 0; border-top: 2px solid var(--ink); font-weight: 600; color: var(--ink); }
+    .record ul { list-style: none; }
 
-    .secure-head {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-    }
+    .update + .update { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .update .when { font-size: 1rem; color: var(--ink-3); }
+    .update h3 { margin-block: 2px 6px; }
+    .update p:not(.when) { max-width: 40em; color: var(--ink-2); }
+    .update img { max-width: 360px; margin-top: 12px; border-radius: var(--radius-sm); }
 
-    .secure-head strong {
-      display: block;
-      font-size: 13.5px;
-      color: var(--ink);
-    }
+    .message { display: block; margin-top: 2px; color: var(--ink-3); }
+    .date { white-space: nowrap; }
 
-    .secure-head span:not(.secure-icon) {
-      display: block;
-      margin-top: 2px;
-      font-size: 12px;
-      line-height: 1.5;
-      color: var(--slate-500);
-    }
+    /* Donation panel */
+    .give-card { padding: 24px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); }
+    .raised strong { font-family: var(--font-display); font-size: 2.5rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+    .raised, .of { font-variant-numeric: tabular-nums; }
+    .bar { margin-block: 10px 8px; }
+    .of { font-size: 1rem; color: var(--ink-3); }
 
-    .secure-icon {
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: var(--success-light);
-      color: var(--leaf);
-    }
+    form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+    form > .field-hint { margin-top: -6px; }
+    fieldset { border: 0; min-width: 0; }
+    .form-label span { font-weight: 400; color: var(--ink-3); }
 
-    .method-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-    }
+    .amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
 
-    .method-chips span {
-      padding: 3px 9px;
-      border: 1px solid var(--border);
+    .amounts button {
+      min-height: 44px;
+      border: 1px solid var(--line-strong);
       border-radius: var(--radius-sm);
       background: var(--surface);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      color: var(--ink-2);
-    }
-
-    .form-fields-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .anon-checkbox {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--slate-600);
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.35s var(--ease-out);
     }
 
-    .donate-submit-btn {
-      width: 100%;
-    }
+    .amounts button:active { transform: scale(0.95); transition-duration: 0.08s; }
 
-    .btn-spinner {
-      width: 16px;
-      height: 16px;
-      border: 2px solid currentColor;
-      border-right-color: transparent;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
+    .amounts button:hover { border-color: var(--ink); }
+    .amounts button.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-light); font-weight: 600; }
 
-    /* Receipt */
-    .receipt-success-state {
-      text-align: center;
-      padding: 20px 0;
-      animation: fadeInUp 0.6s var(--ease-expo);
-    }
+    .amount-field { position: relative; }
+    .amount-field span { position: absolute; top: 50%; left: 13px; translate: 0 -50%; color: var(--ink-3); }
+    .amount-field .input { padding-left: 30px; font-variant-numeric: tabular-nums; }
+    .pan { text-transform: uppercase; }
 
-    /* Animated check: the ring draws, then the tick */
-    .success-check {
-      display: block;
-      margin: 0 auto 14px;
-    }
+    .fees { font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .fees div { display: flex; justify-content: space-between; gap: 16px; padding-block: 5px; color: var(--ink-2); }
+    .fees dd { text-align: right; overflow-wrap: anywhere; }
+    .fees .net { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--ink); font-weight: 600; color: var(--ink); }
 
-    .success-check-ring {
-      fill: var(--success-light);
-      stroke: var(--leaf);
-      stroke-width: 2.5;
-      stroke-dasharray: 151;
-      stroke-dashoffset: 151;
-      transform: rotate(-90deg);
-      transform-origin: center;
-      animation: draw-stroke 0.8s var(--ease-expo) 0.1s forwards;
-    }
+    .receipt { display: grid; gap: 12px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .receipt h2 { font-size: 1.25rem; }
 
-    .success-check-tick {
-      fill: none;
-      stroke: var(--leaf);
-      stroke-width: 3.5;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      stroke-dasharray: 36;
-      stroke-dashoffset: 36;
-      animation: draw-stroke 0.5s var(--ease-expo) 0.65s forwards;
-    }
+    .share { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .share .btn { padding-inline: 8px; }
 
-    @keyframes draw-stroke { to { stroke-dashoffset: 0; } }
+    .give-bar { display: none; }
 
-    .receipt-audit-box {
-      background: var(--slate-50);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px;
-      margin: 16px 0;
-      text-align: left;
-    }
+    /* The donation stays beside the story when it fits on the screen */
+    @media (min-width: 961px) and (min-height: 1000px) { .give { position: sticky; top: 100px; } }
 
-    .receipt-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12.5px;
-      padding: 4px 0;
-    }
+    .split-bar { display: flex; gap: 3px; height: 28px; margin-bottom: 14px; }
+    .split-bar span { min-width: 4px; }
+    .split-bar i { display: block; height: 100%; border-radius: 4px; }
+    .split-bar i, .key { background: color-mix(in oklab, var(--primary), var(--paper) calc(var(--i) * 26%)); }
+    .key { display: inline-block; width: 11px; height: 11px; margin-right: 10px; border-radius: 3px; }
 
-    .receipt-btn-group {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }
+    .score { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; }
+    .dial { flex: 0 1 160px; height: 6px; border-radius: 3px; background: var(--line-2); }
+    .dial b { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
 
-    .error-banner {
-      padding: 8px 12px;
-      border-radius: var(--radius-md);
-      background: var(--danger-light);
-      border: 1px solid var(--danger-border);
-      font-size: 12px;
-      color: var(--danger);
-      text-align: center;
-    }
+    @keyframes settle { from { opacity: 0; transform: translateY(18px); } }
+    .receipt { animation: settle 0.7s var(--ease-out); }
+    .give-bar { animation: settle 0.45s var(--ease-out); }
 
-    /* Share */
-    .share-box {
-      padding: 20px;
-    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .give { max-width: 520px; width: 100%; }
 
-    .share-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .share-desc {
-      font-size: 12.5px;
-      color: var(--slate-500);
-      margin-bottom: 12px;
-    }
-
-    .share-actions-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .share-btn {
-      flex: 1;
-    }
-
-    .copied-indicator {
-      font-size: 12px;
-      color: var(--secondary);
-      font-weight: 600;
-    }
-
-    .loading-state, .error-state {
-      text-align: center;
-      padding: 80px 20px;
-    }
-
-    .loading-spinner {
-      width: 40px;
-      height: 40px;
-      border: 3px solid var(--slate-200);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin: 0 auto 16px;
-    }
-
-    .mobile-donate-bar { display: none; }
-
-    @media (max-width: 992px) {
-      .detail-layout {
-        grid-template-columns: 1fr;
-      }
-      .donation-sidebar {
-        position: static;
-      }
-
-      .mobile-donate-bar {
+      .give-bar {
         position: fixed;
-        left: 12px;
-        right: 12px;
-        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        z-index: 850;
+        inset: auto 0 0;
+        z-index: 90;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
-        padding: 10px 10px 10px 20px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius-full);
-        background: var(--glass-bg);
-        backdrop-filter: blur(16px) saturate(160%);
-        -webkit-backdrop-filter: blur(16px) saturate(160%);
-        box-shadow: var(--shadow-xl);
-        transition: transform 0.55s var(--ease-expo), opacity 0.3s ease, visibility 0s;
-      }
-
-      .mobile-donate-bar.is-hidden {
-        transform: translateY(140%);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: transform 0.55s var(--ease-expo), opacity 0.3s ease, visibility 0s 0.55s;
+        gap: 16px;
+        padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--line);
+        background: var(--paper);
+        font-size: 1rem;
+        font-variant-numeric: tabular-nums;
       }
     }
 
-    .mdb-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-      flex: 1;
-      line-height: 1.15;
-    }
-
-    .mdb-meta strong {
-      font-family: var(--font-heading);
-      font-size: 18px;
-      color: var(--ink);
-    }
-
-    .mdb-meta strong span { font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--ink-3); }
-    .mdb-meta > span:last-child { font-size: 11.5px; color: var(--ink-3); }
-
-    .mdb-track {
-      display: block;
-      height: 4px;
-      max-width: 160px;
-      border-radius: var(--radius-full);
-      background: var(--slate-200);
-      overflow: hidden;
-    }
-
-    .mdb-track span {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-      background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--leaf)));
-    }
-  `]
+    @media print { .give form, .share, .give-bar, .receipt .btn { display: none; } }
+  `],
 })
 export class CampaignDetailComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
@@ -1224,6 +369,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
   campaign = signal<Campaign | null>(null);
   loading = signal(true);
   donors = signal<any[]>([]);
+  updates = signal<CampaignUpdate[]>([]);
 
   donationAmount = 500;
   paymentMethod = 'RAZORPAY';
@@ -1243,7 +389,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
   @ViewChild('donatePanel') set donatePanelRef(ref: ElementRef<HTMLElement> | undefined) {
     this.donatePanel = ref;
     this.panelObserver?.disconnect();
-    if (!ref || !isBrowser || typeof IntersectionObserver === 'undefined') return;
+    if (!ref || typeof IntersectionObserver === 'undefined') return;
     this.zone.runOutsideAngular(() => {
       this.panelObserver = new IntersectionObserver(([entry]) => {
         const below = !entry.isIntersecting && entry.boundingClientRect.top > 0;
@@ -1252,9 +398,6 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
       this.panelObserver.observe(ref.nativeElement);
     });
   }
-  /** The funding bar grows in shortly after the page appears. */
-  barReady = signal(false);
-
   donating = signal(false);
   donationSuccess = signal(false);
   donationError = signal('');
@@ -1263,28 +406,76 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
 
   quickAmounts = [300, 500, 1000, 2500, 5000, 10000];
 
-  constructor() {
-    // A small celebration when a gift goes through (skipped for reduced motion inside celebrate()).
-    effect(() => {
-      if (!this.donationSuccess()) return;
-      this.zone.runOutsideAngular(() => setTimeout(() => celebrate(this.donatePanel?.nativeElement ?? null), 80));
-    });
-    // Lets the back-to-top button sit above the phone donate bar.
-    effect(() => {
-      if (isBrowser) document.documentElement.classList.toggle('has-bottom-bar', this.showDonateBar());
-    });
+  audit = signal<CampaignAudit | null>(null);
+  /** The amount on the receipt, kept apart from the form's field so editing one never changes the other. */
+  paidAmount = signal(0);
+
+  readonly rupees = rupees;
+  readonly gatewayFee = gatewayFee;
+  readonly percentRaised = percentRaised;
+  readonly scoreOf = scoreOf;
+  readonly placeOf = placeOf;
+  readonly summaryOf = summaryOf;
+  readonly beneficiaryOf = beneficiaryOf;
+  readonly categoryLabel = categoryLabel;
+  readonly documentLabel = documentLabel;
+  readonly ownPhoto = ownPhoto;
+
+  /** Why this fundraiser cannot take donations, or null when it can. */
+  readonly blockedReason = computed<string | null>(() => {
+    const c = this.campaign();
+    if (!c) return null;
+    if (c.status === 'REJECTED') return 'A moderator rejected this fundraiser.';
+    if (c.status === 'PAUSED') return 'This fundraiser is paused.';
+    if (c.status === 'COMPLETED') return 'This fundraiser has closed.';
+    if (c.status !== 'ACTIVE') return 'A moderator has not approved this fundraiser yet.';
+    if (scoreOf(c) < LISTED_MIN_SCORE) return 'It scored too low on our checks to be listed. Please don’t send money to anyone named here.';
+    return null;
+  });
+
+  readonly paragraphs = computed(() => (this.campaign()?.story || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean));
+
+  /** Lines such as "- ₹7,50,000: Chemotherapy medications" from the organiser's story. */
+  readonly costs = computed<CostLine[]>(() =>
+    (this.campaign()?.story || '').split(/\r?\n/).flatMap((line) => {
+      const m = line.match(/^\s*[-•*]\s*₹\s?([\d,]+(?:\.\d+)?)\s*[:\-–—]\s*(.+?)\s*$/);
+      const amount = m ? Number(m[1].replace(/,/g, '')) : 0;
+      return m && amount > 0 ? [{ label: m[2], amount }] : [];
+    }),
+  );
+  readonly costTotal = computed(() => this.costs().reduce((sum, line) => sum + line.amount, 0));
+
+  statusText(c: Campaign): string {
+    switch (c.status) {
+      case 'ACTIVE':
+        return scoreOf(c) < LISTED_MIN_SCORE ? 'Not listed, because of its score' : 'Approved';
+      case 'COMPLETED':
+        return 'Approved';
+      case 'PAUSED':
+        return 'Paused';
+      case 'REJECTED':
+        return 'Rejected';
+      case 'FLAGGED':
+        return 'Held for a closer look';
+      default:
+        return 'Waiting for a decision';
+    }
+  }
+
+  statusClass(c: Campaign): string {
+    const text = this.statusText(c);
+    return text === 'Approved' ? 'status-ok' : text === 'Rejected' ? 'status-bad' : 'status-warn';
   }
 
   ngOnDestroy(): void {
     this.panelObserver?.disconnect();
-    if (isBrowser) document.documentElement.classList.remove('has-bottom-bar');
   }
 
   scrollToDonate(): void {
     const panel = this.donatePanel?.nativeElement;
     if (!panel) return;
-    this.smoothScroll.scrollTo(panel, { offset: -90, duration: 1.2 });
-    panel.querySelector<HTMLElement>('.amt-btn.active, .amt-btn')?.focus({ preventScroll: true });
+    this.smoothScroll.scrollTo(panel);
+    panel.querySelector<HTMLElement>('.amounts button')?.focus({ preventScroll: true });
   }
 
   ngOnInit() {
@@ -1301,12 +492,17 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
         next: (c) => {
           this.campaign.set(c);
           this.loading.set(false);
-          this.titleService.setTitle(`${c.title} · SevaFund India`);
+          this.titleService.setTitle(`${c.title} · SevaFund`);
           this.loadDonors(+id);
-          if (isBrowser) loadRazorpayCheckout().catch(() => { /* retried when the donor presses Donate */ });
-          this.zone.runOutsideAngular(() => setTimeout(() => this.zone.run(() => this.barReady.set(true)), 350));
-          // Page height changed: re-measure scroll triggers (footer, reveals).
-          this.zone.runOutsideAngular(() => setTimeout(() => this.smoothScroll.refresh(), 0));
+          this.campaignService.getCampaignUpdates(+id).subscribe({
+            next: (list) => {
+              const merged = list?.length ? list : (c.updates ?? []);
+              this.updates.set([...merged].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)));
+            },
+            error: () => this.updates.set(c.updates ?? []),
+          });
+          this.campaignService.getCampaignAudit(+id).subscribe({ next: (a) => this.audit.set(a), error: () => {} });
+          if (!this.blockedReason()) loadRazorpayCheckout().catch(() => { /* retried when the donor presses Donate */ });
         },
         error: () => this.loading.set(false)
       });
@@ -1325,7 +521,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
 
   submitDonation() {
     const c = this.campaign();
-    if (!c || this.donationAmount < 10) return;
+    if (!c || this.blockedReason() || this.donationAmount < 10) return;
     this.donationError.set('');
 
     // UPI, cards and netbanking are all completed inside Razorpay Checkout. The server records the donation only
@@ -1349,15 +545,15 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
           key: order.key_id,
           amount: order.amount,
           currency: order.currency,
-          name: 'SevaFund India',
-          description: `Contribution for ${c.beneficiary_name || c.title}`,
+          name: 'SevaFund',
+          description: `Donation for ${c.beneficiary_name || c.title}`,
           order_id: order.order_id,
           prefill: {
-            name: this.donorName || 'Kind Supporter',
+            name: this.donorName || undefined,
             email: this.donorEmail || undefined,
             contact: this.donorPhone ? (this.donorPhone.startsWith('+91') ? this.donorPhone : `+91${this.donorPhone}`) : undefined
           },
-          theme: { color: '#F26B1D' },
+          theme: { color: '#443AC0' },
           handler: (response: any) => this.zone.run(() => {
             if (!response?.razorpay_order_id || !response?.razorpay_payment_id || !response?.razorpay_signature) {
               this.donating.set(false);
@@ -1412,6 +608,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: (res) => {
         this.receipt.set(res);
+        this.paidAmount.set(amount);
         this.donationSuccess.set(true);
         this.donating.set(false);
 
@@ -1446,60 +643,9 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
     window.print();
   }
 
-  getProgress(c: Campaign): number {
-    if (!c.goal_amount) return 0;
-    return Math.min(100, Math.round((c.current_amount / c.goal_amount) * 100));
-  }
-
-  /** "Ongoing" when there is no deadline (never "0 days remaining"). */
-  daysLabel(c: Campaign): string {
-    if (!c.deadline) return 'Ongoing';
-    const days = this.getDaysLeft(c);
-    if (days === 0) return 'Ended';
-    return days === 1 ? '1 day left' : `${days} days left`;
-  }
-
-  /** formatINR split into number, decimals and unit, so the total can count up as ₹8.4L. */
-  inrValue(amount: number): number {
-    if (!amount) return 0;
-    if (amount >= 10_000_000) return +(amount / 10_000_000).toFixed(1);
-    if (amount >= 100_000) return +(amount / 100_000).toFixed(1);
-    if (amount >= 1000) return +(amount / 1000).toFixed(1);
-    return amount;
-  }
-
-  inrDecimals(amount: number): number {
-    return amount >= 1000 ? 1 : 0;
-  }
-
-  inrUnit(amount: number): string {
-    if (amount >= 10_000_000) return 'Cr';
-    if (amount >= 100_000) return 'L';
-    if (amount >= 1000) return 'K';
-    return '';
-  }
-
-  getDaysLeft(c: Campaign): number {
-    if (!c.deadline) return 0;
-    const diff = new Date(c.deadline).getTime() - Date.now();
-    return Math.max(0, Math.ceil(diff / 86400000));
-  }
-
-  formatINR(amount: number): string {
-    if (!amount) return '0';
-    if (amount >= 10_000_000) return (amount / 10_000_000).toFixed(1) + 'Cr';
-    if (amount >= 100_000)    return (amount / 100_000).toFixed(1) + 'L';
-    if (amount >= 1000)       return (amount / 1000).toFixed(1) + 'K';
-    return amount.toString();
-  }
-
-  formatStory(story: string): string {
-    return (story || '').replace(/\n/g, '<br>');
-  }
-
   shareWhatsApp(c: Campaign) {
     const url = window.location.href;
-    const text = encodeURIComponent(`Please support this verified cause: "${c.title}" — ${url}`);
+    const text = encodeURIComponent(`${c.title}\n${url}`);
     window.open(`https://wa.me/?text=${text}`, '_blank');
   }
 

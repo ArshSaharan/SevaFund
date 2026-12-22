@@ -1,121 +1,92 @@
 import { Injectable, NgZone, inject } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import Lenis from 'lenis';
-import { gsap, ScrollTrigger, isBrowser, prefersReducedMotion } from '../animation/gsap';
+import { ScrollTrigger, gsap, reducedMotion } from '../animation/motion';
 
 /**
- * Owns page scrolling: Lenis inertia scrolling driven by the GSAP ticker so
- * ScrollTrigger and Lenis stay frame-locked. Falls back to native scrolling
- * when the user prefers reduced motion.
+ * Page scrolling. Lenis smooths the wheel and runs on GSAP's clock, so scroll-linked scenes and the
+ * page move in the same frame. Touch scrolling stays native, and with reduced motion Lenis is not
+ * started at all and the browser scrolls as usual.
  */
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class SmoothScrollService {
-  private lenis: Lenis | null = null;
-  private ngZone = inject(NgZone);
-  private router = inject(Router);
-  private tickerCallback: ((time: number) => void) | null = null;
+  private zone = inject(NgZone);
+  private lenis?: Lenis;
   private lastPath = '';
 
   constructor() {
-    if (!isBrowser) return;
-    this.initSmoothScroll();
-    this.handleRouteTransitions();
+    if (typeof window === 'undefined') return;
+    // We always place the page ourselves after a navigation, so the browser must not also try.
+    history.scrollRestoration = 'manual';
 
-    // Web fonts change line wrapping and therefore every trigger position.
-    document.fonts?.ready.then(() => this.refresh());
-  }
-
-  private initSmoothScroll(): void {
-    if (prefersReducedMotion()) return;
-
-    this.ngZone.runOutsideAngular(() => {
-      this.lenis = new Lenis({
-        duration: 1.15,
-        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // expo out
-        orientation: 'vertical',
-        gestureOrientation: 'vertical',
-        smoothWheel: true,
-        touchMultiplier: 1.4,
-      });
-
-      this.lenis.on('scroll', ScrollTrigger.update);
-
-      this.tickerCallback = (time: number) => this.lenis?.raf(time * 1000);
-      gsap.ticker.add(this.tickerCallback);
-      gsap.ticker.lagSmoothing(0);
+    this.zone.runOutsideAngular(() => {
+      if (!reducedMotion()) this.startLenis();
+      this.keepScenesMeasured();
     });
-  }
 
-  /**
-   * Jump to the top when the *path* changes (not for query-param-only updates
-   * such as filters), then re-measure triggers once the new page has rendered.
-   */
-  private handleRouteTransitions(): void {
-    this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe((event) => {
-        const path = event.urlAfterRedirects.split(/[?#]/)[0];
-        if (path !== this.lastPath) {
-          this.scrollTo(0, { immediate: true });
-          this.lastPath = path;
+    // Go to the top when the path changes, but not for query-only updates such as filters.
+    inject(Router)
+      .events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => {
+        const [url, fragment] = e.urlAfterRedirects.split('#');
+        const path = url.split('?')[0];
+        if (path !== this.lastPath) this.toTop();
+        this.lastPath = path;
+        // Wait for the page to render, then go to the linked section.
+        if (fragment) {
+          setTimeout(() => {
+            const el = document.getElementById(fragment);
+            if (el) this.scrollTo(el);
+          }, 60);
         }
-        setTimeout(() => this.refresh(), 120);
       });
   }
 
-  getLenis(): Lenis | null {
-    return this.lenis;
+  private startLenis(): void {
+    const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1 });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+    this.lenis = lenis;
   }
 
-  scrollTo(target: string | number | HTMLElement, options?: { offset?: number; immediate?: boolean; duration?: number }): void {
-    if (!isBrowser) return;
+  /** Fundraisers, fonts and opened questions all change the page's height; scenes must be re-measured. */
+  private keepScenesMeasured(): void {
+    let timer: ReturnType<typeof setTimeout>;
+    let height = 0;
+    new ResizeObserver(() => {
+      const now = document.body.offsetHeight;
+      if (now === height) return;
+      height = now;
+      clearTimeout(timer);
+      timer = setTimeout(() => ScrollTrigger.refresh(), 150);
+    }).observe(document.body);
+  }
 
-    if (!this.lenis) {
-      if (typeof target === 'number') {
-        window.scrollTo({ top: target, behavior: 'auto' });
-      } else {
-        const el = typeof target === 'string' ? document.querySelector(target) : target;
-        el?.scrollIntoView({ block: 'start' });
-      }
-      return;
+  private toTop(): void {
+    if (this.lenis) this.lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo(0, 0);
+  }
+
+  /** Scroll an element to just under the header (Lenis and the browser both use html's scroll-padding-top). */
+  scrollTo(target: HTMLElement): void {
+    if (this.lenis) {
+      this.lenis.resize();
+      this.lenis.scrollTo(target, { duration: 1.1 });
+    } else {
+      target.scrollIntoView({ block: 'start' });
     }
-
-    this.lenis.scrollTo(target, {
-      offset: options?.offset ?? 0,
-      immediate: options?.immediate ?? false,
-      duration: options?.duration,
-    });
   }
 
-  /** Pause scrolling (e.g. while a modal or the mobile menu is open). */
+  /** Hold the page still while a dialog or the mobile menu is open. */
   lock(): void {
     this.lenis?.stop();
-    if (!this.lenis && isBrowser) document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
   }
 
   unlock(): void {
     this.lenis?.start();
-    if (!this.lenis && isBrowser) document.documentElement.style.overflow = '';
-  }
-
-  /** Recalculate ScrollTrigger positions and Lenis bounds after layout changes. */
-  refresh(): void {
-    if (!isBrowser) return;
-    this.ngZone.runOutsideAngular(() => {
-      this.lenis?.resize();
-      ScrollTrigger.refresh();
-    });
-  }
-
-  destroy(): void {
-    if (this.tickerCallback) {
-      gsap.ticker.remove(this.tickerCallback);
-      this.tickerCallback = null;
-    }
-    this.lenis?.destroy();
-    this.lenis = null;
+    document.documentElement.style.overflow = '';
   }
 }

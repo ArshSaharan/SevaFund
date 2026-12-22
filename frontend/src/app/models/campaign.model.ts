@@ -65,7 +65,19 @@ export interface Campaign {
 export interface CampaignUpdate {
   id: number;
   campaign_id: number;
+  /** Matches the backend's UpdateResponse */
+  title?: string;
   content: string;
+  image_url?: string | null;
+  receipt_evidence_url?: string | null;
+  created_at: string;
+}
+
+/** GET /campaigns/:id/audit */
+export interface CampaignAudit {
+  overall_score: number;
+  dimensions: { plausibility: number; specificity: number; red_flag_score: number; documentation: number };
+  summary?: string;
   created_at: string;
 }
 

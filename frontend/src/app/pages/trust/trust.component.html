@@ -1,99 +1,85 @@
-<!-- Header -->
-<section class="page-hero">
+<app-page-head heading="How we check fundraisers" [weave]="6">
+  <p class="lede">
+    Software scores each fundraiser. A moderator reads it and decides. Neither can prove that a story is true, so this
+    page also says what we can’t check.
+  </p>
+</app-page-head>
+
+<section class="section" aria-labelledby="score-title">
   <div class="container">
-    <p class="eyebrow" appReveal>Trust &amp; safety</p>
-    <h1 class="display-lg page-title" appSplit="words" [splitOnLoad]="true" [splitDelay]="0.1">
-      Trust isn’t a badge. <em>It’s a process.</em>
-    </h1>
-    <p class="lede" appReveal [revealDelay]="0.35">
-      Before a fundraiser can ask you for a rupee, our verifier scores it on four weighted checks.
-      Scroll through them and watch an example score being built.
+    <h2 class="title" id="score-title" appSplit>What the score is made of</h2>
+    <p class="intro" appReveal>
+      The score is worked out by software, using Google’s Gemini AI model where it is available and a fixed set of rules
+      where it isn’t. It runs from 0 to 100.
     </p>
+    <!-- The share of the score is drawn as the width of each bar, all on one scale -->
+    <ul class="checks">
+      <li *ngFor="let c of checks" appReveal>
+        <div>
+          <h3>{{ c.question }}</h3>
+          <p>{{ c.looksAt }}</p>
+        </div>
+        <div class="share">
+          <p><strong [appCount]="c.weight" [countAs]="percent"></strong> of the score</p>
+          <div class="gauge" aria-hidden="true"><span [appFill]="(c.weight / 30) * 100"></span></div>
+        </div>
+      </li>
+    </ul>
   </div>
 </section>
 
-<!-- Scrollytelling: sticky report + steps -->
-<section class="score-story" #story aria-label="How the trust score is built">
-  <div class="container story-grid">
-    <div class="story-visual">
-      <div class="report" aria-hidden="true">
-        <div class="report-head">
-          <span>Trust score · example</span>
-          <span class="report-status" #status data-tone="live">{{ bandFor(exampleScore).label }}</span>
+<section class="section" aria-labelledby="decide-title">
+  <div class="container split">
+    <div>
+      <h2 class="title" id="decide-title" appSplit>What happens next</h2>
+      <p class="intro" appReveal>
+        The score is advice to the moderator. Only a moderator can approve a fundraiser, and each decision is written to a
+        log with the time and who made it.
+      </p>
+    </div>
+    <div>
+      <div class="scale" aria-hidden="true">
+        <div class="ruler">
+          <span *ngFor="let b of bands" [class]="b.tone" [style.left.%]="b.from" [style.width.%]="b.to - b.from"><i [appFill]="100" [fillDelay]="b.from / 90"></i></span>
         </div>
-
-        <p class="report-score">
-          <span class="score-num" #scoreNum>{{ exampleScore }}</span><span class="score-of">/100</span>
-        </p>
-
-        <div class="report-rows">
-          <div class="report-row" *ngFor="let d of dimensions">
-            <span class="row-label">{{ d.label }}</span>
-            <span class="row-weight">× {{ d.weight }}%</span>
-            <span class="row-bar"><span class="row-fill" [style.--v]="d.example / 100"></span></span>
-            <span class="row-val">{{ d.example }}</span>
-          </div>
-        </div>
-
-        <div class="bands" #bandsEl [style.--score]="exampleScore">
-          <div class="band-bar">
-            <span *ngFor="let b of bands" class="band" [attr.data-tone]="b.tone"></span>
-            <span class="band-marker"></span>
-          </div>
-          <div class="band-legend">
-            <span *ngFor="let b of bands" [attr.data-tone]="b.tone">
-              <b>{{ b.range }}</b>{{ b.label }}
-            </span>
-          </div>
-        </div>
+        <p><b style="left: 0">0</b><b style="left: 35%">35</b><b style="left: 50%">50</b><b style="left: 80%">80</b><b style="left: 100%">100</b></p>
       </div>
-    </div>
-
-    <div class="story-steps">
-      <article class="story-step" *ngFor="let d of dimensions; let i = index">
-        <p class="step-kicker">
-          <span class="step-index">0{{ i + 1 }}</span>
-          {{ d.label }} · {{ d.weight }}% of the score
-        </p>
-        <h2 class="display-sm step-question">{{ d.question }}</h2>
-        <p class="step-text">{{ d.text }}</p>
-        <ul class="signals">
-          <li *ngFor="let s of d.signals">{{ s }}</li>
-        </ul>
-      </article>
-
-      <article class="story-step decision">
-        <p class="step-kicker"><span class="step-index">→</span> The decision</p>
-        <h2 class="display-sm step-question">The total decides what happens next.</h2>
-        <ul class="decision-list">
-          <li data-tone="live"><b>80 and above</b> The fundraiser goes live automatically.</li>
-          <li data-tone="review"><b>50 – 79</b> A human moderator reviews it before it can go live.</li>
-          <li data-tone="info"><b>35 – 49</b> The organiser must add hospital bills or other proof.</li>
-          <li data-tone="reject"><b>Below 35</b> Rejected — typically several critical red flags.</li>
-        </ul>
-      </article>
+      <dl class="record" appReveal="wipe">
+        <div class="record-row" *ngFor="let b of bands"><dt><i class="key" [class]="'key ' + b.tone"></i>{{ b.range }}</dt><dd>{{ b.text }}</dd></div>
+      </dl>
     </div>
   </div>
 </section>
 
-<!-- Safeguards -->
-<section class="section safeguards" aria-labelledby="safeguards-title">
-  <div class="container">
-    <p class="eyebrow">Beyond the score</p>
-    <h2 id="safeguards-title" class="display-md safeguards-title" appSplit>Six more reasons to <em>give with confidence.</em></h2>
-    <div class="safeguard-grid" appReveal [revealStagger]="0.08">
-      <article class="safeguard" *ngFor="let s of safeguards; let i = index">
-        <span class="safeguard-num" aria-hidden="true">{{ (i + 1).toString().padStart(2, '0') }}</span>
-        <h3>{{ s.title }}</h3>
-        <p>{{ s.text }}</p>
-      </article>
+<section class="section tinted" aria-labelledby="limits-title">
+  <div class="container split">
+    <div>
+      <h2 class="title" id="limits-title" appSplit>What we can’t check</h2>
+      <p class="intro" appReveal>Please read this before you give a large amount.</p>
     </div>
+    <ul class="plain" appReveal [revealEach]="0.09">
+      <li>We work from what the organiser sends us. A careful forgery could get past both the software and the moderator.</li>
+      <li>We don’t examine patients, and a listing is not a medical opinion.</li>
+      <li>When a payout goes to the organiser’s own account, we can’t see how they spend it. Their updates are the best evidence there is.</li>
+      <li>The score can be wrong in both directions. A low score may only mean that papers are missing.</li>
+    </ul>
   </div>
 </section>
 
-<app-next-chapter
-  link="/about"
-  number="04"
-  title="Why “Seva”"
-  description="The idea behind SevaFund, and the promises we hold ourselves to."
-></app-next-chapter>
+<section class="section" aria-labelledby="safe-title">
+  <div class="container split">
+    <div>
+      <h2 class="title" id="safe-title" appSplit>Giving safely</h2>
+      <p class="intro" appReveal *ngIf="site.email">
+        Seen something wrong? Write to <a class="text-link" [href]="'mailto:' + site.email">{{ site.email }}</a> with the
+        fundraiser’s link.
+      </p>
+    </div>
+    <ul class="plain" appReveal [revealEach]="0.09">
+      <li>Pay only in the Razorpay window that opens on this site.</li>
+      <li>Never send money to a personal UPI ID, phone number or QR code, even if the person says they are from SevaFund.</li>
+      <li>We never ask for your OTP, UPI PIN or card number by phone, message or email.</li>
+      <li>If you know the family, ask them. If you don’t, wait for an update before giving more.</li>
+    </ul>
+  </div>
+</section>

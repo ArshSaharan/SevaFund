@@ -2,7 +2,7 @@ import { Component, DestroyRef, NgZone, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 
 /**
- * A slim saffron bar across the top of the window while a page loads (pages are lazy-loaded chunks).
+ * A thin bar across the top of the window while a page loads (pages are lazy-loaded chunks).
  * It eases towards ~85% while waiting, then completes and fades.
  */
 @Component({
@@ -16,17 +16,16 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Rout
       top: 0;
       left: 0;
       right: 0;
-      height: 2.5px;
+      height: 3px;
       z-index: 2000;
       transform-origin: 0 50%;
       transform: scaleX(0);
       opacity: 0;
-      background: linear-gradient(90deg, var(--accent), #FFB547 60%, var(--leaf));
-      box-shadow: 0 0 12px var(--accent-glow), 0 0 4px var(--accent-glow);
-      transition: transform 0.6s var(--ease-expo), opacity 0.4s ease 0.15s;
+      background: var(--coin);
+      transition: transform 0.6s ease-out, opacity 0.4s ease 0.15s;
       pointer-events: none;
     }
-    .route-progress.is-active { opacity: 1; transition: transform 0.6s var(--ease-expo), opacity 0.1s ease; }
+    .route-progress.is-active { opacity: 1; transition: transform 0.6s ease-out, opacity 0.1s ease; }
     .route-progress.is-done { opacity: 0; }
     @media (prefers-reduced-motion: reduce) { .route-progress { transition: opacity 0.2s ease; } }
   `],

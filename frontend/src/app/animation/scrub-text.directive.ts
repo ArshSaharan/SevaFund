@@ -1,57 +1,35 @@
-import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnDestroy, inject } from '@angular/core';
-import { gsap, isBrowser, prefersReducedMotion, SplitText } from './gsap';
+import { AfterViewInit, Directive, ElementRef, NgZone, OnDestroy, inject } from '@angular/core';
+import { SplitText, gsap, reducedMotion } from './motion';
 
-/**
- * Scroll-scrubbed "read-along" text: each word brightens from a faint ghost to
- * full ink as the paragraph travels up the viewport. Scrolling back dims it again.
- *
- *   <p class="display-md" appScrubText>When a family faces a bill…</p>
- */
-@Directive({
-  selector: '[appScrubText]',
-  standalone: true,
-})
+/** Text that lights up word by word as it is scrolled through, and dims again on the way back. */
+@Directive({ selector: '[appScrubText]', standalone: true, host: { 'data-motion': '' } })
 export class ScrubTextDirective implements AfterViewInit, OnDestroy {
-  @Input() scrubStart = 'top 82%';
-  @Input() scrubEnd = 'bottom 48%';
-  @Input() scrubFrom = 0.14;
-
-  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private zone = inject(NgZone);
-  private ctx?: gsap.Context;
+  private split?: SplitText;
 
   ngAfterViewInit(): void {
-    if (!isBrowser || prefersReducedMotion()) return;
-
-    const el = this.host.nativeElement;
-
+    if (reducedMotion()) return;
     this.zone.runOutsideAngular(() => {
-      this.ctx = gsap.context(() => {
-        SplitText.create(el, {
-          type: 'words',
-          autoSplit: true,
-          onSplit: (self: SplitText) =>
-            gsap.fromTo(
-              self.words,
-              { opacity: this.scrubFrom },
-              {
-                opacity: 1,
-                ease: 'none',
-                stagger: 0.1,
-                scrollTrigger: {
-                  trigger: el,
-                  start: this.scrubStart,
-                  end: this.scrubEnd,
-                  scrub: 0.6,
-                },
-              },
-            ),
-        });
-      }, el);
+      this.split = SplitText.create(this.host, {
+        type: 'words',
+        autoSplit: true,
+        onSplit: (self) =>
+          gsap.fromTo(
+            self.words,
+            { opacity: 0.2 },
+            {
+              opacity: 1,
+              ease: 'none',
+              stagger: 0.1,
+              scrollTrigger: { trigger: this.host, start: 'top 80%', end: 'bottom 45%', scrub: 0.5 },
+            },
+          ),
+      });
     });
   }
 
   ngOnDestroy(): void {
-    this.ctx?.revert();
+    this.split?.revert();
   }
 }

@@ -1,87 +1,67 @@
-import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnChanges, OnDestroy, SimpleChanges, inject } from '@angular/core';
-import { gsap, isBrowser, prefersReducedMotion, revealStart } from './gsap';
+import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnChanges, OnDestroy, inject } from '@angular/core';
+import { rupees } from '../shared/campaign-format';
+import { gsap, onEnter, reducedMotion } from './motion';
 
 /**
- * Counts a number up from zero the first time it scrolls into view, and glides to any new value afterwards
- * (for example a fundraiser total that grows after a donation).
- * Put the final, formatted value in the template so it is correct without JS.
+ * Counts up to a number when it comes into view, and glides to any new value after that
+ * (a total that grows after a donation, a fee that follows the amount being typed).
+ * It always ends on the exact figure.
  *
- *   <span [appCountUp]="1200" countSuffix="+">1,200+</span>
+ *   <strong [appCount]="c.current_amount"></strong>              ₹8,48,500
+ *   <span [appCount]="30" [countAs]="percent"></span>            30%
  */
-@Directive({
-  selector: '[appCountUp]',
-  standalone: true,
-})
+@Directive({ selector: '[appCount]', standalone: true })
 export class CountUpDirective implements AfterViewInit, OnChanges, OnDestroy {
-  @Input({ alias: 'appCountUp', required: true }) value = 0;
-  @Input() countDecimals = 0;
-  @Input() countPrefix = '';
-  @Input() countSuffix = '';
-  @Input() countDuration = 2.2;
+  @Input({ alias: 'appCount', required: true }) value = 0;
+  @Input() countAs: (n: number) => string = rupees;
 
-  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private zone = inject(NgZone);
-  private ctx?: gsap.Context;
-  private counter = { v: 0 };
-  private ready = false;
+  private shown = { n: 0 };
+  private state: 'new' | 'waiting' | 'seen' = 'new';
+  private cancel?: () => void;
 
   ngAfterViewInit(): void {
-    const el = this.host.nativeElement;
-    el.textContent = this.format(this.value);
-    this.counter.v = this.value;
-    this.ready = true;
-    if (!isBrowser || prefersReducedMotion()) return;
-
-    this.counter.v = 0;
-    el.textContent = this.format(0);
-
-    this.zone.runOutsideAngular(() => {
-      this.ctx = gsap.context(() => {
-        gsap.to(this.counter, {
-          v: this.value,
-          duration: this.countDuration,
-          ease: 'power3.out',
-          onUpdate: () => {
-            el.textContent = this.format(this.counter.v);
-          },
-          scrollTrigger: { trigger: el, start: revealStart(0.92), once: true },
-        });
-      }, el);
-    });
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.ready || !isBrowser) return;
-    if (!changes['value'] && !changes['countSuffix'] && !changes['countPrefix'] && !changes['countDecimals']) return;
-    const el = this.host.nativeElement;
-    if (prefersReducedMotion() || !changes['value']) {
-      gsap.killTweensOf(this.counter);
-      this.counter.v = this.value;
-      el.textContent = this.format(this.value);
+    if (reducedMotion()) {
+      this.state = 'seen';
+      this.write(this.value);
       return;
     }
+    this.state = 'waiting';
+    this.write(0);
     this.zone.runOutsideAngular(() => {
-      gsap.to(this.counter, {
-        v: this.value,
-        duration: 1.2,
-        ease: 'power3.out',
-        overwrite: true,
-        onUpdate: () => {
-          el.textContent = this.format(this.counter.v);
-        },
-      });
+      this.cancel = onEnter(this.host, () => {
+        this.state = 'seen';
+        this.glide(1.6);
+      }, 0.05);
     });
   }
 
-  private format(n: number): string {
-    const body = this.countDecimals > 0
-      ? n.toFixed(this.countDecimals)
-      : Math.round(n).toLocaleString('en-IN');
-    return `${this.countPrefix}${body}${this.countSuffix}`;
+  ngOnChanges(): void {
+    if (this.state !== 'seen') return;
+    if (reducedMotion()) this.write(this.value);
+    else this.zone.runOutsideAngular(() => this.glide(0.6));
+  }
+
+  private glide(duration: number): void {
+    const to = this.value || 0;
+    gsap.to(this.shown, {
+      n: to,
+      duration,
+      ease: 'power3.out',
+      overwrite: true,
+      onUpdate: () => this.write(Math.round(this.shown.n)),
+      onComplete: () => this.write(to),
+    });
+  }
+
+  private write(n: number): void {
+    this.shown.n = n || 0;
+    this.host.textContent = this.countAs(n || 0);
   }
 
   ngOnDestroy(): void {
-    gsap.killTweensOf(this.counter);
-    this.ctx?.revert();
+    this.cancel?.();
+    gsap.killTweensOf(this.shown);
   }
 }

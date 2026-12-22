@@ -92,7 +92,7 @@ We will be posting hospital billing receipts after every single cycle. Every con
         current_amount=845000.0,
         currency="INR",
         donor_count=320,
-        cover_image_url="https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=1200&q=80",
+        cover_image_url=None,
         country="IN",
         state="Maharashtra",
         city="Mumbai",
@@ -134,7 +134,7 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         current_amount=380000.0,
         currency="INR",
         donor_count=195,
-        cover_image_url="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80",
+        cover_image_url=None,
         country="IN",
         state="Kerala",
         city="Wayanad",
@@ -163,7 +163,7 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         current_amount=0.0,
         currency="INR",
         donor_count=0,
-        cover_image_url="https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=1200&q=80",
+        cover_image_url=None,
         country="IN",
         state="Uttar Pradesh",
         city="Lucknow",
@@ -253,7 +253,7 @@ All purchases are being made with GST bills from local wholesale suppliers. Regu
         campaign_id=c1.id,
         title="Aarav Finished Cycle 1 Chemotherapy at Tata Memorial!",
         content="Dear supporters, Aarav tolerated his first induction chemo cycle well. Dr. Advani mentioned his blast cell count is dropping. Thank you all for your heartfelt blessings and UPI contributions!",
-        image_url="https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80",
+        image_url=None,
         created_at=datetime.datetime.utcnow() - datetime.timedelta(days=3)
     )
     db.add(u1)

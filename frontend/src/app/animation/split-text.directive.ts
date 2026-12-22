@@ -1,61 +1,46 @@
 import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnDestroy, inject } from '@angular/core';
-import { gsap, isBrowser, prefersReducedMotion, revealStart, SplitText } from './gsap';
-
-export type SplitMode = '' | 'lines' | 'words' | 'chars';
+import { SplitText, gsap, onEnter, reducedMotion } from './motion';
 
 /**
- * Masked headline reveal: text rises line-by-line (or word / char) out of a clip mask.
- * Re-splits automatically on resize and once web fonts load (SplitText autoSplit).
+ * A headline that rises line by line from behind a mask, once, when it comes into view.
+ * SplitText keeps the whole sentence in aria-label, and splits again if the lines re-wrap.
  *
- *   <h2 appSplit>…</h2>                          reveal when scrolled into view
- *   <h1 appSplit="words" [splitOnLoad]="true">   play immediately (heroes)
+ *   <h2 appSplit>…</h2>
  */
-@Directive({
-  selector: '[appSplit]',
-  standalone: true,
-})
+@Directive({ selector: '[appSplit]', standalone: true, host: { 'data-motion': '' } })
 export class SplitTextDirective implements AfterViewInit, OnDestroy {
-  @Input('appSplit') mode: SplitMode = '';
   @Input() splitDelay = 0;
-  /** Play on first paint instead of waiting for the element to scroll into view. */
-  @Input() splitOnLoad = false;
 
-  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private zone = inject(NgZone);
-  private ctx?: gsap.Context;
+  private split?: SplitText;
+  private cancel?: () => void;
+  private seen = false;
 
   ngAfterViewInit(): void {
-    if (!isBrowser || prefersReducedMotion()) return;
-
-    const el = this.host.nativeElement;
-    const mode = this.mode || 'lines';
-
+    if (reducedMotion()) return;
     this.zone.runOutsideAngular(() => {
-      this.ctx = gsap.context(() => {
-        SplitText.create(el, {
-          type: mode === 'chars' ? 'lines,words,chars' : mode === 'words' ? 'lines,words' : 'lines',
-          mask: 'lines',
-          linesClass: 'split-line',
-          autoSplit: true,
-          onSplit: (self: SplitText) => {
-            const targets = mode === 'chars' ? self.chars : mode === 'words' ? self.words : self.lines;
-            return gsap.from(targets, {
-              yPercent: 115,
-              rotate: mode === 'lines' ? 0 : 4,
-              duration: 1.25,
-              stagger: mode === 'chars' ? 0.018 : mode === 'words' ? 0.05 : 0.11,
-              delay: this.splitDelay,
-              scrollTrigger: this.splitOnLoad
-                ? undefined
-                : { trigger: el, start: revealStart(), once: true },
-            });
-          },
-        });
-      }, el);
+      this.split = SplitText.create(this.host, {
+        type: 'lines',
+        mask: 'lines',
+        linesClass: 'split-line',
+        autoSplit: true,
+        onSplit: (self) => {
+          // A re-split after the reveal (a resize, a late font) must leave the text where it is.
+          if (this.seen) return;
+          const tween = gsap.from(self.lines, { yPercent: 110, duration: 1.2, stagger: 0.09, delay: this.splitDelay, paused: true });
+          this.cancel?.();
+          this.cancel = onEnter(this.host, () => {
+            tween.play().then(() => (this.seen = true));
+          });
+          return tween;
+        },
+      });
     });
   }
 
   ngOnDestroy(): void {
-    this.ctx?.revert();
+    this.cancel?.();
+    this.split?.revert();
   }
 }

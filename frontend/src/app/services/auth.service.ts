@@ -55,11 +55,12 @@ export class AuthService {
         localStorage.removeItem('sevafund_user');
       }
     }
-    // Verify token validity on boot
+    // Check the saved token once this service exists: the auth interceptor injects it, so calling the API from inside
+    // the constructor is a circular dependency that failed every time and signed people out on each refresh.
     if (this.token()) {
-      this.fetchProfile().subscribe({
-        error: () => this.logout()
-      });
+      queueMicrotask(() => this.fetchProfile().subscribe({
+        error: (err) => { if (err?.status === 401) this.logout(); }
+      }));
     }
   }
 

@@ -1,25 +1,24 @@
-import { Component, inject } from '@angular/core';
+import { Component, NgZone, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { FooterComponent } from './components/footer/footer.component';
 import { RouteProgressComponent } from './components/route-progress/route-progress.component';
-import { BackToTopComponent } from './components/back-to-top/back-to-top.component';
 import { SmoothScrollService } from './services/smooth-scroll.service';
+import { gsap, reducedMotion } from './animation';
 import { ThemeService } from './services/theme.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent, FooterComponent, RouteProgressComponent, BackToTopComponent],
+  imports: [RouterOutlet, NavbarComponent, FooterComponent, RouteProgressComponent],
   template: `
     <app-route-progress></app-route-progress>
     <a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to content</a>
     <app-navbar></app-navbar>
     <main id="main" class="main-content" tabindex="-1">
-      <router-outlet></router-outlet>
+      <router-outlet (activate)="pageIn()"></router-outlet>
     </main>
     <app-footer></app-footer>
-    <app-back-to-top></app-back-to-top>
   `,
   styles: [`
     .main-content {
@@ -27,18 +26,25 @@ import { ThemeService } from './services/theme.service';
       min-height: 70vh;
       outline: none;
     }
-  `]
+  `],
 })
 export class AppComponent {
-  title = 'SevaFund India';
-  // Start Lenis + ScrollTrigger and the theme engine once, app-wide.
-  private smoothScroll = inject(SmoothScrollService);
+  title = 'SevaFund';
+  // Created once here so scrolling to the top and the theme work on every page.
+  private scroll = inject(SmoothScrollService);
   private theme = inject(ThemeService);
+  private zone = inject(NgZone);
+
+  /** Opacity only: a transform on <main> would break the sticky and fixed scenes inside it. */
+  pageIn(): void {
+    if (reducedMotion()) return;
+    this.zone.runOutsideAngular(() => gsap.fromTo('#main', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power1.out', clearProps: 'opacity', overwrite: true }));
+  }
 
   skipToContent(event: Event): void {
     event.preventDefault();
     const main = document.getElementById('main');
     main?.focus({ preventScroll: true });
-    this.smoothScroll.scrollTo(main ?? 0, { offset: -80 });
+    if (main) this.scroll.scrollTo(main);
   }
 }
