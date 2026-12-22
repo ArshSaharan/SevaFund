@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Campaign, CampaignAudit, CampaignListResponse, CampaignUpdate, VerificationResult } from '../models/campaign.model';
 import { LISTED_MIN_SCORE } from '../shared/campaign-format';
 
@@ -9,7 +10,7 @@ import { LISTED_MIN_SCORE } from '../shared/campaign-format';
 })
 export class CampaignService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = environment.apiUrl;
 
   getCampaigns(
     page: number = 1,

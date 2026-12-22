@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { StoryEnhanceResponse, VerificationResult, BenchmarkComparison } from '../models/campaign.model';
 
 @Injectable({
@@ -8,7 +9,7 @@ import { StoryEnhanceResponse, VerificationResult, BenchmarkComparison } from '.
 })
 export class AiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api/ai';
+  private apiUrl = `${environment.apiUrl}/ai`;
 
   /**
    * Calls the backend AI story enhancement endpoint.
@@ -61,7 +62,7 @@ export class AiService {
     form.append('file', file);
     form.append('doc_type', docType);
     form.append('title', file.name);
-    return this.http.post<any>('http://localhost:8000/api/documents/upload', form);
+    return this.http.post<any>(`${environment.apiUrl}/documents/upload`, form);
   }
 
   checkCostBenchmark(category: string, description: string, requestedAmount: number): Observable<BenchmarkComparison> {

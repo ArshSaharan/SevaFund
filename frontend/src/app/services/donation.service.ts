@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { DonationReceipt, CreateGatewayOrderResponse, AdminDonationsResponse } from '../models/campaign.model';
 
 @Injectable({
@@ -8,7 +9,7 @@ import { DonationReceipt, CreateGatewayOrderResponse, AdminDonationsResponse } f
 })
 export class DonationService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = environment.apiUrl;
 
   createGatewayOrder(campaignId: number, amount: number): Observable<CreateGatewayOrderResponse> {
     return this.http.post<CreateGatewayOrderResponse>(`${this.apiUrl}/donations/create-order`, {

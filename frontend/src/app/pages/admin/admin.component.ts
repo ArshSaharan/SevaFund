@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import { CampaignService } from '../../services/campaign.service';
 import { DonationService } from '../../services/donation.service';
 import { AuthService } from '../../services/auth.service';
@@ -536,7 +537,7 @@ export class AdminComponent implements OnInit {
 
   loadAuditLogs() {
     this.loadingAuditLogs.set(true);
-    this.http.get<any[]>('http://localhost:8000/api/admin/audit-logs').subscribe({
+    this.http.get<any[]>(`${environment.apiUrl}/admin/audit-logs`).subscribe({
       next: (res) => {
         this.auditLogs.set(res || []);
         this.loadingAuditLogs.set(false);

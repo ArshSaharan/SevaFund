@@ -170,6 +170,8 @@ npm start
 
 The frontend application runs at `http://localhost:4200`.
 
+The API address is set in `frontend/src/environments/`: `environment.development.ts` for `npm start`, and `environment.ts` for production builds, which expect the API at `/api` on the same domain as the site.
+
 ---
 
 ## Running SevaFund Locally Without SMS Credits (Fast2SMS)
