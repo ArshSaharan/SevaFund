@@ -1,6 +1,6 @@
 import { Component, NgZone, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { NavbarComponent } from './components/navbar/navbar.component';
+import { HeaderComponent } from './components/header/header.component';
 import { FooterComponent } from './components/footer/footer.component';
 import { RouteProgressComponent } from './components/route-progress/route-progress.component';
 import { SmoothScrollService } from './services/smooth-scroll.service';
@@ -10,11 +10,11 @@ import { ThemeService } from './services/theme.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent, FooterComponent, RouteProgressComponent],
+  imports: [RouterOutlet, HeaderComponent, FooterComponent, RouteProgressComponent],
   template: `
     <app-route-progress></app-route-progress>
     <a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to content</a>
-    <app-navbar></app-navbar>
+    <app-header></app-header>
     <main id="main" class="main-content" tabindex="-1">
       <router-outlet (activate)="pageIn()"></router-outlet>
     </main>

@@ -660,5 +660,5 @@ input[type="checkbox"], input[type="radio"] {
 @media print {
   /* Entrances that have not played yet must not leave gaps on paper */
   [data-motion], [data-motion] * { opacity: 1 !important; transform: none !important; clip-path: none !important; }
-  app-navbar, app-footer, app-route-progress { display: none; }
+  app-header, app-footer, app-route-progress { display: none; }
 }
