@@ -2,6 +2,7 @@ import os
 import re
 import secrets
 import hashlib
+import hmac
 import datetime
 from typing import Optional, Dict, Any
 import jwt
@@ -89,6 +90,11 @@ def verify_password(plain_password: str, stored_hash: Optional[str]) -> bool:
 # ==============================================================================
 # JWT Tokens (RFC 7519 Compliant)
 # ==============================================================================
+
+def password_mark(hashed_password: Optional[str]) -> str:
+    """Ties a token to the password in use when it was issued, without revealing anything about it.  Changing or removing
+    the password ends the sessions that began before."""
+    return hmac.new(JWT_SECRET.encode("utf-8"), f"password-mark:{hashed_password or ''}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 def create_access_token(data: Dict[str, Any], expires_delta: Optional[datetime.timedelta] = None) -> str:
     """Creates a signed JWT access token with payload, exp and iat."""

@@ -26,6 +26,7 @@ from app.services.security import (
     hash_password,
     verify_password,
     create_access_token,
+    password_mark,
     normalize_indian_phone,
     generate_secure_otp,
     hash_otp,
@@ -44,6 +45,11 @@ from app.services.auth_dependencies import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+def session_token(user: User) -> str:
+    """The token every way of signing in returns.  It names the account; the role always comes from the database."""
+    return create_access_token({"sub": str(user.id), "pwd": password_mark(user.hashed_password)})
 
 # ==============================================================================
 # Email & Password Registration & Login
@@ -86,7 +92,7 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    token = session_token(user)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
@@ -104,7 +110,7 @@ def login(login_in: UserLogin, db: Session = Depends(get_db)):
             detail="Invalid email or password."
         )
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    token = session_token(user)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
@@ -141,6 +147,12 @@ def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
         user = db.query(User).filter(User.email == email).first()
 
     if user:
+        # Registering never proved whose address this is; Google just did. Whoever registered it may be a stranger, so
+        # their password, the sessions it opened and their mobile number stop working here.
+        if not user.is_email_verified and user.hashed_password:
+            user.hashed_password = None
+            user.phone_number = None
+            user.is_phone_verified = False
         # Link google_id if not present
         if not user.google_id and google_id:
             user.google_id = google_id
@@ -165,7 +177,7 @@ def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    token = session_token(user)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
@@ -319,15 +331,21 @@ def verify_otp(req: OTPVerifyRequest, db: Session = Depends(get_db)):
         db.add(user)
         db.commit()
         db.refresh(user)
+    elif not user.is_phone_verified:
+        # Somebody typed this number when registering with an email address. It may not have been its owner, so the code
+        # doesn't open that account, which its creator can also open with their password.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This number was added to an account that signs in with email. Please sign in with that email address."
+        )
     else:
-        user.is_phone_verified = True
         user.is_identity_verified = True
         if req.full_name and (not user.full_name or user.full_name.startswith("Supporter")):
             user.full_name = req.full_name.strip()
         db.commit()
         db.refresh(user)
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "phone": user.phone_number})
+    token = session_token(user)
     return TokenResponse(
         access_token=token,
         token_type="bearer",

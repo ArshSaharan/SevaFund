@@ -1,10 +1,11 @@
+import hmac
 from typing import Optional
 from fastapi import Depends, HTTPException, Header, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.user import User
-from app.services.security import decode_access_token
+from app.services.security import decode_access_token, password_mark
 
 def get_current_user_optional(
     authorization: Optional[str] = Header(None),
@@ -29,7 +30,8 @@ def get_current_user_optional(
         try:
             user_id = int(payload["sub"])
             user = db.query(User).filter(User.id == user_id).first()
-            if user:
+            # Tokens issued before this mark existed don't carry it; they expire within 7 days of the update.
+            if user and ("pwd" not in payload or hmac.compare_digest(str(payload["pwd"]), password_mark(user.hashed_password))):
                 return user
         except (ValueError, TypeError):
             pass
