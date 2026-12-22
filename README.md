@@ -298,4 +298,10 @@ To stop a pull request from being merged while a check fails, turn this on once 
 - **Webhooks.** They require `RAZORPAY_WEBHOOK_SECRET` and a valid `X-Razorpay-Signature`.
 - **Tests.** They pay through an isolated fake gateway. They never contact Razorpay or an SMS provider, and they never see credentials from `.env`.
 - Admin endpoints require a JWT signed by this server, and the account must have the administrator role in the database.
+- **Publishing.** Only an administrator's decision publishes or rejects a fundraiser. The automatic check only advises. If the organiser changes a published fundraiser, it goes back to the moderators. Payments can only be started for a published one.
+- **Public responses** use their own schemas (`PublicCampaignResponse`, `PublicAuditResponse`, `PublicDonationResponse`), which list every field on purpose. Add a field there only if anyone may read it, and add new public routes to `tests/test_public_privacy.py`.
+- **Uploaded documents** are named after their owner, and a request may only use its sender's own (`app/services/document_access.py`).
+- **Signing key.** The app refuses to start without a private `SECRET_KEY` of at least 32 characters. Changing it signs everyone out.
+- **Other websites.** `CORS_ALLOWED_ORIGINS` lists the sites on another domain that may call the API, for example `https://www.example.org`. Unset means none, which is right when the site and the API share a domain. Wildcards stop the app from starting. `python run.py` allows `http://localhost:4200` by itself; it is for development only.
+- **Sign-in.** Tokens last 7 days, and signing out removes them from the browser but does not cancel them on the server. When Google confirms an email address that was only typed in at registration, the old password and its sessions stop working.
 - Donor PAN numbers are secured and visible exclusively to authorized administrators for 80G statutory reporting.
