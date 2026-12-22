@@ -1,11 +1,12 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { CampaignService } from '../../services/campaign.service';
 import { DonationService } from '../../services/donation.service';
+import { apiErrorMessage } from '../../errors/api-error';
 import { AuthService } from '../../services/auth.service';
 import { Campaign, AdminDonationItem, AdminDonationsSummary, AuditLogEntry } from '../../models/campaign.model';
 
@@ -23,45 +24,6 @@ import { categoryLabel, rupees } from '../../shared/campaign-format';
           <p class="portal-desc">Decide on fundraisers, look up donations and see the log of past decisions.</p>
         </div>
 
-      </div>
-
-      <!-- Auth Required Gate -->
-      <div class="admin-gate-card card" *ngIf="!authService.isAdmin()">
-        <h2>Moderator sign-in</h2>
-        <p class="gate-desc">This area is for SevaFund moderators.</p>
-
-        <form (ngSubmit)="loginAsAdmin()" class="gate-form">
-          <div class="form-group">
-            <label class="form-label" for="mod-email">Email</label>
-            <input
-              id="mod-email"
-              type="email"
-              class="input"
-              [(ngModel)]="loginEmail"
-              name="email"
-              autocomplete="username"
-              required
-              placeholder="you@organisation.in"
-            />
-          </div>
-          <div class="form-group mt-3">
-            <label class="form-label" for="mod-password">Password</label>
-            <input
-              id="mod-password"
-              type="password"
-              class="input"
-              [(ngModel)]="loginPassword"
-              name="password"
-              autocomplete="current-password"
-              required
-              placeholder="••••••••"
-            />
-          </div>
-          <button type="submit" class="btn btn-primary btn-full mt-4" [disabled]="loginLoading()">
-            {{ loginLoading() ? 'Signing in…' : 'Sign in' }}
-          </button>
-          <div class="notice error mt-3" role="alert" *ngIf="loginError()">{{ loginError() }}</div>
-        </form>
       </div>
 
       <!-- Admin Portal Workspace -->
@@ -134,7 +96,8 @@ import { categoryLabel, rupees } from '../../shared/campaign-format';
             </table>
           </div>
 
-          <div class="empty-state" *ngIf="!loadingAuditLogs() && auditLogs().length === 0">
+          <p class="notice error" role="alert" *ngIf="auditLogsError()">{{ auditLogsError() }}</p>
+          <div class="empty-state" *ngIf="!loadingAuditLogs() && !auditLogsError() && auditLogs().length === 0">
             <p>No decisions yet.</p>
           </div>
         </div>
@@ -245,7 +208,8 @@ import { categoryLabel, rupees } from '../../shared/campaign-format';
             </table>
           </div>
 
-          <div class="empty-state" *ngIf="!loadingDonations() && adminDonations().length === 0">
+          <p class="notice error" role="alert" *ngIf="donationsError()">{{ donationsError() }}</p>
+          <div class="empty-state" *ngIf="!loadingDonations() && !donationsError() && adminDonations().length === 0">
             <p>No donations match.</p>
           </div>
         </div>
@@ -256,7 +220,8 @@ import { categoryLabel, rupees } from '../../shared/campaign-format';
             <p>Loading the queue…</p>
           </div>
 
-          <div class="empty-state card" *ngIf="!loading() && filteredCampaigns().length === 0">
+          <p class="notice error" role="alert" *ngIf="queueError()">{{ queueError() }}</p>
+          <div class="empty-state card" *ngIf="!loading() && !queueError() && filteredCampaigns().length === 0">
             <h3>Nothing here</h3>
             <p>There are no fundraisers in this list.</p>
           </div>
@@ -361,7 +326,7 @@ import { categoryLabel, rupees } from '../../shared/campaign-format';
 
     /* A working tool: content settles quickly and nothing waits for scrolling */
     @keyframes settle { from { opacity: 0; transform: translateY(12px); } }
-    .admin-gate-card, .stats-overview-grid > *, .queue-card, .audit-trail-card, .donations-ledger-card { animation: settle 0.5s var(--ease-out) backwards; }
+    .stats-overview-grid > *, .queue-card, .audit-trail-card, .donations-ledger-card { animation: settle 0.5s var(--ease-out) backwards; }
     .stats-overview-grid > :nth-child(2) { animation-delay: 0.05s; }
     .stats-overview-grid > :nth-child(3) { animation-delay: 0.1s; }
     .stats-overview-grid > :nth-child(4) { animation-delay: 0.15s; }
@@ -369,8 +334,6 @@ import { categoryLabel, rupees } from '../../shared/campaign-format';
     .portal-desc { margin-top: 6px; color: var(--ink-2); }
 
     .card { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-    .admin-gate-card { max-width: 440px; padding: 28px; }
-    .gate-desc { margin-block: 6px 20px; color: var(--ink-3); }
 
     .stats-overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
     .metric-card { display: grid; padding: 16px 18px; text-align: left; }
@@ -445,17 +408,14 @@ export class AdminComponent implements OnInit {
   private donationService = inject(DonationService);
   private http = inject(HttpClient);
   public authService = inject(AuthService);
+  private router = inject(Router);
 
   allCampaigns = signal<Campaign[]>([]);
   loading = signal(false);
+  queueError = signal('');
   actionLoading = signal<Record<number, boolean>>({});
   decisions = signal<Record<number, string>>({});
   notes: Record<number, string> = {};
-
-  loginEmail = '';
-  loginPassword = '';
-  loginLoading = signal(false);
-  loginError = signal('');
 
   activeTab = 'all';
   tabs = [
@@ -470,10 +430,12 @@ export class AdminComponent implements OnInit {
 
   auditLogs = signal<AuditLogEntry[]>([]);
   loadingAuditLogs = signal(false);
+  auditLogsError = signal('');
 
   adminDonations = signal<AdminDonationItem[]>([]);
   donationSummary = signal<AdminDonationsSummary | null>(null);
   loadingDonations = signal(false);
+  donationsError = signal('');
   donationSearch = '';
   selectedCampaignFilter = 0;
 
@@ -486,25 +448,18 @@ export class AdminComponent implements OnInit {
 
   filteredCampaigns = signal<Campaign[]>([]);
 
+  constructor() {
+    // Signed out, or the session ended: run the route again, and the guard shows the sign-in page instead.
+    effect(() => {
+      if (this.authService.isAdmin()) return;
+      untracked(() => this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' }));
+    });
+  }
+
   ngOnInit() {
     if (this.authService.isAdmin()) {
       this.loadAll();
     }
-  }
-
-  loginAsAdmin() {
-    this.loginLoading.set(true);
-    this.loginError.set('');
-    this.authService.login(this.loginEmail, this.loginPassword).subscribe({
-      next: () => {
-        this.loginLoading.set(false);
-        this.loadAll();
-      },
-      error: (err) => {
-        this.loginLoading.set(false);
-        this.loginError.set(err?.error?.detail || 'That email and password don’t match a moderator account.');
-      }
-    });
   }
 
   setTab(tabValue: string) {
@@ -520,6 +475,7 @@ export class AdminComponent implements OnInit {
 
   loadAdminDonations() {
     this.loadingDonations.set(true);
+    this.donationsError.set('');
     this.donationService.getAdminDonations({
       campaign_id: this.selectedCampaignFilter > 0 ? this.selectedCampaignFilter : undefined,
       search: this.donationSearch.trim() || undefined
@@ -529,7 +485,11 @@ export class AdminComponent implements OnInit {
         this.donationSummary.set(res.summary);
         this.loadingDonations.set(false);
       },
-      error: () => this.loadingDonations.set(false)
+      error: (err) => {
+        this.adminDonations.set([]);
+        this.donationsError.set(apiErrorMessage(err, 'The donations could not be loaded.'));
+        this.loadingDonations.set(false);
+      }
     });
   }
 
@@ -539,17 +499,23 @@ export class AdminComponent implements OnInit {
 
   loadAuditLogs() {
     this.loadingAuditLogs.set(true);
+    this.auditLogsError.set('');
     this.http.get<AuditLogEntry[]>(`${environment.apiUrl}/admin/audit-logs`).subscribe({
       next: (res) => {
         this.auditLogs.set(res || []);
         this.loadingAuditLogs.set(false);
       },
-      error: () => this.loadingAuditLogs.set(false)
+      error: (err) => {
+        this.auditLogs.set([]);
+        this.auditLogsError.set(apiErrorMessage(err, 'The log could not be loaded.'));
+        this.loadingAuditLogs.set(false);
+      }
     });
   }
 
   loadAll() {
     this.loading.set(true);
+    this.queueError.set('');
     this.loadAdminDonations();
     this.campaignService.getAdminQueue().subscribe({
       next: (res) => {
@@ -562,9 +528,9 @@ export class AdminComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        if (err?.status === 401 || err?.status === 403) {
-          this.authService.logout();
-        }
+        // 401 signs the moderator out centrally (error.interceptor.ts); 403 means the account is no longer a moderator.
+        if (err?.status === 403) this.authService.logout();
+        this.queueError.set(apiErrorMessage(err, 'The queue could not be loaded.'));
         this.loading.set(false);
       }
     });
@@ -596,7 +562,7 @@ export class AdminComponent implements OnInit {
       },
       error: (err) => {
         this.actionLoading.update(v => ({ ...v, [campaign.id]: false }));
-        alert(err?.error?.detail || 'Failed to submit decision.');
+        alert(apiErrorMessage(err, 'Your decision could not be saved. Please try again.'));
       }
     });
   }

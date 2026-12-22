@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './guards/admin.guard';
 
 export const routes: Routes = [
   {
@@ -42,9 +43,17 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/create-campaign/create-campaign.component').then((m) => m.CreateCampaignComponent),
   },
   {
+    // Moderators only. For anyone else the guard makes this route not match, and the next one, at the same address,
+    // asks them to sign in. The API checks the role again on every request: this only decides what to show.
     path: 'admin',
     title: 'Moderation · SevaFund',
+    canMatch: [adminGuard],
     loadComponent: () => import('./pages/admin/admin.component').then((m) => m.AdminComponent),
+  },
+  {
+    path: 'admin',
+    title: 'Moderation · SevaFund',
+    loadComponent: () => import('./pages/admin-sign-in/admin-sign-in.component').then((m) => m.AdminSignInComponent),
   },
   { path: '**', redirectTo: '' },
 ];
