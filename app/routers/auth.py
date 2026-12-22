@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status, Header
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
+from app.clock import utcnow
 from app.database import get_db
 from app.models.user import User
 from app.models.otp import OTPRecord
@@ -231,7 +232,7 @@ async def send_otp(req: OTPSendRequest, request: Request, db: Session = Depends(
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=PHONE_SIGN_IN_UNAVAILABLE)
 
     # Rate limiting: max 3 OTP requests per 10 minutes per phone
-    ten_minutes_ago = datetime.datetime.utcnow() - datetime.timedelta(minutes=10)
+    ten_minutes_ago = utcnow() - datetime.timedelta(minutes=10)
     recent_otps_count = (
         db.query(OTPRecord)
         .filter(OTPRecord.phone_number == phone, OTPRecord.created_at >= ten_minutes_ago)
@@ -248,7 +249,7 @@ async def send_otp(req: OTPSendRequest, request: Request, db: Session = Depends(
     # Generate secure 6-digit OTP
     otp_code = generate_secure_otp()
     otp_hash = hash_otp(otp_code)
-    expires_at = datetime.datetime.utcnow() + datetime.timedelta(minutes=5)
+    expires_at = utcnow() + datetime.timedelta(minutes=5)
 
     otp_record = OTPRecord(
         phone_number=phone,
@@ -267,7 +268,7 @@ async def send_otp(req: OTPSendRequest, request: Request, db: Session = Depends(
     # The code reaches the user only by SMS; it is never returned in the API response (not even in DEBUG).
     # Without a working SMS provider (including the "SIMULATION" fallback) phone sign-in fails closed.
     if not sms_success or sms_provider == "SIMULATION":
-        otp_record.expires_at = datetime.datetime.utcnow()      # unusable, still counts towards the rate limit
+        otp_record.expires_at = utcnow()      # unusable, still counts towards the rate limit
         db.commit()
         logger.warning("SMS OTP delivery failed via %s; phone verification unavailable", sms_provider)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=PHONE_SIGN_IN_UNAVAILABLE)
@@ -291,7 +292,7 @@ def verify_otp(req: OTPVerifyRequest, request: Request, db: Session = Depends(ge
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     rate_limit.SMS_GUESSES.use(rate_limit.network(request))
-    now = datetime.datetime.utcnow()
+    now = utcnow()
     # Find latest unverified OTP for this phone
     record = (
         db.query(OTPRecord)

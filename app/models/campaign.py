@@ -1,6 +1,6 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Float, Text, Boolean, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
+from app.clock import utcnow
 from app.database import Base
 
 class Campaign(Base):
@@ -51,8 +51,8 @@ class Campaign(Base):
     
     # Dates
     deadline = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
     creator = relationship("User", back_populates="campaigns")

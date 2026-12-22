@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import app.routers.documents as documents  # noqa: E402
 import app.services.rag as rag  # noqa: E402
+from app.clock import utcnow  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.user import User  # noqa: E402
@@ -71,7 +72,7 @@ def install_demo_razorpay() -> DemoRazorpay:
     settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET = demo.key_id, demo.key_secret
     importlib.import_module("app.services.payment_service").get_gateway = lambda: demo
     return demo
-TODAY = datetime.datetime.utcnow().date()
+TODAY = utcnow().date()
 
 
 def d(days):

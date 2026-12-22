@@ -3,6 +3,7 @@ import datetime
 
 import pytest
 
+from app.clock import utcnow
 from app.services.security import create_access_token
 
 HOURS = 12
@@ -13,7 +14,7 @@ def token(user, hours_old):
     import jwt
     from app.services import security
     claims = jwt.decode(create_access_token({"sub": str(user.id)}), options={"verify_signature": False})
-    then = datetime.datetime.utcnow() - datetime.timedelta(hours=hours_old)
+    then = utcnow() - datetime.timedelta(hours=hours_old)
     claims.update(iat=then, exp=then + datetime.timedelta(minutes=security.JWT_EXPIRATION_MINUTES))
     return {"Authorization": f"Bearer {jwt.encode(claims, security.JWT_SECRET, algorithm='HS256')}"}
 

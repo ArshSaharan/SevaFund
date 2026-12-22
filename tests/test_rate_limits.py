@@ -8,6 +8,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from app.clock import utcnow
 from app.main import app
 from app.models.campaign import Campaign
 from app.models.otp import OTPRecord
@@ -139,7 +140,7 @@ def test_sms_messages_from_one_network(client, sms, from_address):
 
 def add_code(db, phone):
     record = OTPRecord(phone_number=f"+91{phone}", otp_code_hash=hash_otp("482913"),
-                       expires_at=datetime.datetime.utcnow() + datetime.timedelta(minutes=5))
+                       expires_at=utcnow() + datetime.timedelta(minutes=5))
     db.add(record)
     db.commit()
     return record.id

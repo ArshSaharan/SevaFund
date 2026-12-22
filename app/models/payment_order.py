@@ -1,5 +1,5 @@
-import datetime
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+from app.clock import utcnow
 from app.database import Base
 
 
@@ -17,5 +17,5 @@ class PaymentOrder(Base):
     status = Column(String(16), nullable=False, default="CREATED")   # CREATED -> PAID
     gateway_payment_id = Column(String(128), nullable=True, unique=True)
     donation_id = Column(Integer, ForeignKey("donations.id"), nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
     paid_at = Column(DateTime, nullable=True)

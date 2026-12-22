@@ -4,6 +4,7 @@ import datetime
 import jwt
 import pytest
 
+from app.clock import utcnow
 from app.main import app
 from app.services.auth_dependencies import require_admin
 
@@ -56,7 +57,7 @@ def test_forged_and_expired_tokens_are_refused(client, make_user):
     from app.services.security import create_access_token
     admin, _ = make_user("ADMIN")
     claims = {"sub": str(admin.id), "role": "ADMIN", "iss": "sevafund-india-api",
-              "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)}
+              "exp": utcnow() + datetime.timedelta(hours=1)}
     tokens = [jwt.encode(claims, "x" * 48, algorithm="HS256"), jwt.encode(claims, None, algorithm="none"),
               create_access_token({"sub": str(admin.id), "role": "ADMIN"}, datetime.timedelta(minutes=-5))]
     for token in tokens:

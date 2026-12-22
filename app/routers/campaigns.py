@@ -1,10 +1,10 @@
 import json
-import datetime
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, desc
 
+from app.clock import utcnow
 from app.database import get_db
 from app.models.user import User
 from app.models.campaign import Campaign
@@ -182,7 +182,7 @@ async def create_campaign(
         authenticity_score=ai_result.authenticity_score,
         risk_level=ai_result.risk_level,
         ai_recommendation=ai_result.recommendation,
-        ai_verified_at=datetime.datetime.utcnow(),
+        ai_verified_at=utcnow(),
         deadline=campaign_in.deadline
     )
 
@@ -245,7 +245,7 @@ def update_campaign(
     if changed and campaign.status == "ACTIVE" and current_user.role != "ADMIN":
         campaign.status = "PENDING_VERIFICATION"
 
-    campaign.updated_at = datetime.datetime.utcnow()
+    campaign.updated_at = utcnow()
     db.commit()
     db.refresh(campaign)
     return format_campaign_response(campaign)
@@ -291,7 +291,7 @@ async def verify_campaign(
     campaign.authenticity_score = ai_result.authenticity_score
     campaign.risk_level = ai_result.risk_level
     campaign.ai_recommendation = ai_result.recommendation
-    campaign.ai_verified_at = datetime.datetime.utcnow()
+    campaign.ai_verified_at = utcnow()
 
     if dev_hybrid_v4_flag.enabled():  # development-only: a score never publishes; only four confirmations activate
         from app.services import dev_hybrid_v4_integration

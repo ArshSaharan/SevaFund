@@ -8,6 +8,7 @@ from typing import Optional, Dict, Any
 import jwt
 import bcrypt
 
+from app.clock import utcnow
 from app.config import settings
 
 # ==============================================================================
@@ -99,7 +100,7 @@ def password_mark(hashed_password: Optional[str]) -> str:
 def create_access_token(data: Dict[str, Any], expires_delta: Optional[datetime.timedelta] = None) -> str:
     """Creates a signed JWT access token with payload, exp and iat."""
     to_encode = data.copy()
-    now = datetime.datetime.utcnow()
+    now = utcnow()
     if expires_delta:
         expire = now + expires_delta
     else:

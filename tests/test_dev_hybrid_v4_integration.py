@@ -11,12 +11,13 @@ from pathlib import Path
 
 import pytest
 
+from app.clock import utcnow
 from app.models.user import User
 from app.schemas.ai import DimensionScores, VerificationResult
 from app.services.security import create_access_token, hash_password
 
 ROOT = Path(__file__).resolve().parents[1]
-TODAY = datetime.datetime.utcnow().date()
+TODAY = utcnow().date()
 
 
 def d(days: int) -> str:

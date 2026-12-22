@@ -1,9 +1,9 @@
-import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, or_, func
 
+from app.clock import utcnow
 from app.database import get_db
 from app.models.campaign import Campaign
 from app.models.donation import Donation
@@ -87,7 +87,7 @@ def submit_admin_decision(
     )
     if latest_audit:
         latest_audit.admin_notes = f"Decision by {current_user.full_name} (Admin ID: {current_user.id}): {decision}. Notes: {decision_in.notes or 'None'}"
-        latest_audit.reviewed_at = datetime.datetime.utcnow()
+        latest_audit.reviewed_at = utcnow()
 
     # 2. Record immutable Admin Audit Log
     client_ip = request.client.host if request.client else None
@@ -103,7 +103,7 @@ def submit_admin_decision(
     )
     db.add(audit_log)
 
-    campaign.updated_at = datetime.datetime.utcnow()
+    campaign.updated_at = utcnow()
     db.commit()
     db.refresh(campaign)
 

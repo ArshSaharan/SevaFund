@@ -8,6 +8,7 @@ import secrets
 
 import pytest
 
+from app.clock import utcnow
 from app.models.otp import OTPRecord
 from app.models.user import User
 from app.services.security import create_access_token, hash_otp
@@ -31,7 +32,7 @@ def google(client, google_signer, email, sub=None):
 
 def sms_sign_in(client, db, phone, **extra):
     db.add(OTPRecord(phone_number=f"+91{phone}", otp_code_hash=hash_otp("482913"),
-                     expires_at=datetime.datetime.utcnow() + datetime.timedelta(minutes=5)))
+                     expires_at=utcnow() + datetime.timedelta(minutes=5)))
     db.commit()
     return client.post("/api/auth/otp/verify", json={"phone_number": phone, "otp": "482913", **extra})
 

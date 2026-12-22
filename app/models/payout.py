@@ -1,6 +1,6 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
+from app.clock import utcnow
 from app.database import Base
 
 class PayoutRequest(Base):
@@ -22,7 +22,7 @@ class PayoutRequest(Base):
     status = Column(String(32), default="PENDING_REVIEW")  # PENDING_REVIEW, APPROVED, REJECTED, PAID
     review_notes = Column(Text, nullable=True)
     
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
     processed_at = Column(DateTime, nullable=True)
 
     # Relationships

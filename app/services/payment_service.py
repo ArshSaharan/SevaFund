@@ -10,7 +10,6 @@ Rules (all fail closed):
   * Webhooks require RAZORPAY_WEBHOOK_SECRET and a valid X-Razorpay-Signature over the raw body.
 Automated tests replace the gateway with an isolated fake (tests/conftest.py); application code has no simulation.
 """
-import datetime
 import hashlib
 import hmac
 import json
@@ -23,6 +22,7 @@ from typing import Any, Dict, Optional, Tuple
 import httpx
 from sqlalchemy.orm import Session
 
+from app.clock import utcnow
 from app.config import settings
 from app.models.campaign import Campaign
 from app.models.donation import Donation
@@ -164,7 +164,7 @@ class PaymentService:
         claimed = (db.query(PaymentOrder)
                    .filter(PaymentOrder.id == order.id, PaymentOrder.status == "CREATED")
                    .update({"status": "PAID", "gateway_payment_id": payment_id,
-                            "paid_at": datetime.datetime.utcnow()}, synchronize_session=False))
+                            "paid_at": utcnow()}, synchronize_session=False))
         if claimed != 1:
             db.rollback()
             raise PaymentAlreadyRecorded("This payment has already been recorded.")
@@ -172,7 +172,7 @@ class PaymentService:
         fee, net, _ = PaymentService.calculate_fees(donation_in.amount, donation_in.tip_amount, donation_in.payment_method)
         receipt_80g = None
         if donation_in.donor_pan and len(donation_in.donor_pan.strip()) == 10:
-            receipt_80g = f"80G-{datetime.datetime.utcnow().year}-{uuid.uuid4().hex[:6].upper()}"
+            receipt_80g = f"80G-{utcnow().year}-{uuid.uuid4().hex[:6].upper()}"
         donation = Donation(
             campaign_id=campaign.id,
             donor_id=donor_id,
@@ -191,7 +191,7 @@ class PaymentService:
             support_message=donation_in.support_message,
             is_anonymous=donation_in.is_anonymous,
             payment_status="COMPLETED",
-            transaction_ref=f"TXN-IN-{datetime.datetime.utcnow().strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}",
+            transaction_ref=f"TXN-IN-{utcnow().strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}",
             gateway_order_id=order.gateway_order_id,
             gateway_payment_id=payment_id,
             gateway_signature=signature,

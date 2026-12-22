@@ -1,6 +1,6 @@
 # SevaFund India - AI-Verified Crowdfunding Platform
 
-SevaFund India is a full-stack crowdfunding platform built specifically for the Indian healthcare and social cause ecosystem. It combines a FastAPI backend with an Angular 18 frontend, featuring an automated AI trust and authenticity verification pipeline, Razorpay payment processing with automated Section 80G tax receipts, Indian mobile SMS OTP authentication via Fast2SMS, Google OAuth 2.0 single sign-on, and an administrative ledger.
+SevaFund India is a full-stack crowdfunding platform built specifically for the Indian healthcare and social cause ecosystem. It combines a FastAPI backend with an Angular 22 frontend, featuring an automated AI trust and authenticity verification pipeline, Razorpay payment processing with automated Section 80G tax receipts, Indian mobile SMS OTP authentication via Fast2SMS, Google OAuth 2.0 single sign-on, and an administrative ledger.
 
 ---
 
@@ -47,8 +47,8 @@ SevaFund addresses critical challenges unique to Indian crowdfunding:
 
 ## Tech Stack
 
-- **Backend**: Python 3.9+, FastAPI, SQLAlchemy, Pydantic v2, Uvicorn
-- **Frontend**: Angular 18 (Standalone Components, Signals), TypeScript, Tailwind CSS
+- **Backend**: Python 3.14, FastAPI, SQLAlchemy, Pydantic v2, Uvicorn
+- **Frontend**: Angular 22 (Standalone Components, Signals), TypeScript 6, plain CSS
 - **Database**: SQLite (default for development), fully compatible with PostgreSQL
 - **AI Engine**: Google Gemini 2.5 Flash API (with rule-based heuristic fallback)
 - **SMS Gateway**: Fast2SMS API (Indian telecom routing)
@@ -106,8 +106,8 @@ crowdfunding/
 
 ### Prerequisites
 
-- Python 3.9 or higher
-- Node.js 20 (20.9 or newer) and npm
+- Python 3.14 (`.python-version`)
+- Node.js 24 LTS (24.15 or newer) and npm (`.nvmrc`)
 - Git
 
 ### 1. Clone the Repository
