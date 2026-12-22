@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -48,20 +48,20 @@ export class AuthService {
   isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
 
   constructor() {
-    const savedUser = localStorage.getItem('sevafund_user');
-    if (savedUser) {
-      try {
-        this.currentUser.set(JSON.parse(savedUser));
-      } catch {
-        localStorage.removeItem('sevafund_user');
-      }
-    }
+    this.readSavedUser();
+    // Another tab signed out or changed account: this one must not keep showing the previous person.
+    const followOtherTabs = (event: StorageEvent) => {
+      if (event.key && event.key !== 'sevafund_token' && event.key !== 'sevafund_user') return;
+      this.token.set(localStorage.getItem('sevafund_token'));
+      this.readSavedUser();
+    };
+    window.addEventListener('storage', followOtherTabs);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', followOtherTabs));
     // Check the saved token once this service exists: the auth interceptor injects it, so calling the API from inside
     // the constructor is a circular dependency that failed every time and signed people out on each refresh.
     if (this.token()) {
-      queueMicrotask(() => this.fetchProfile().subscribe({
-        error: (err) => { if (err?.status === 401) this.logout(); }
-      }));
+      // A refused token signs the person out in error.interceptor.ts.
+      queueMicrotask(() => this.fetchProfile().subscribe({ error: () => undefined }));
     }
   }
 
@@ -102,8 +102,10 @@ export class AuthService {
   }
 
   fetchProfile(): Observable<User> {
+    const askedWith = this.token();
     return this.http.get<User>(`${this.apiUrl}/me`).pipe(
       tap(user => {
+        if (this.token() !== askedWith) return;       // signed out or changed account while this was under way
         this.currentUser.set(user);
         localStorage.setItem('sevafund_user', JSON.stringify(user));
       })
@@ -115,6 +117,16 @@ export class AuthService {
     this.token.set(null);
     localStorage.removeItem('sevafund_token');
     localStorage.removeItem('sevafund_user');
+  }
+
+  private readSavedUser() {
+    let user: User | null = null;
+    try {
+      user = JSON.parse(localStorage.getItem('sevafund_user') ?? 'null');
+    } catch {
+      localStorage.removeItem('sevafund_user');
+    }
+    this.currentUser.set(this.token() ? user : null);
   }
 
   private handleAuthSuccess(res: TokenResponse) {
