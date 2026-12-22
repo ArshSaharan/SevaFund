@@ -3,6 +3,7 @@ import { NgFor, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CountUpDirective } from '../../animation';
 import { AmountFieldComponent } from '../../components/amount-field/amount-field.component';
+import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { Campaign } from '../../models/campaign.model';
 import { DonationCheckoutService, DonationDetails, DonationOutcome, MIN_DONATION } from '../../services/donation-checkout.service';
 import { gatewayFee, rupees } from '../../shared/campaign-format';
@@ -16,7 +17,7 @@ export type RecordedDonation = Extract<DonationOutcome, { kind: 'recorded' }>;
 @Component({
   selector: 'app-donation-form',
   standalone: true,
-  imports: [AmountFieldComponent, CountUpDirective, FormsModule, NgFor, NgIf],
+  imports: [AmountFieldComponent, CountUpDirective, FormsModule, KeepFocusDirective, NgFor, NgIf],
   template: `
     <form (ngSubmit)="submit()">
       <fieldset>
@@ -60,7 +61,7 @@ export type RecordedDonation = Extract<DonationOutcome, { kind: 'recorded' }>;
         <textarea id="d-msg" class="input" [(ngModel)]="details.message" name="message" rows="2"></textarea>
       </div>
 
-      <button type="submit" class="btn btn-primary btn-full" [disabled]="paying() || details.amount < minimum">
+      <button type="submit" class="btn btn-primary btn-full" appKeepFocus [disabled]="paying() || details.amount < minimum">
         {{ paying() ? 'Opening Razorpay…' : 'Donate ' + rupees(details.amount) }}
       </button>
       <p class="field-hint">

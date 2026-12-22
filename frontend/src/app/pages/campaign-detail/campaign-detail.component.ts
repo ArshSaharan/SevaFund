@@ -88,7 +88,7 @@ import { VerificationRecordComponent } from './verification-record.component';
           <section aria-labelledby="donors-title">
             <h2 id="donors-title">Donations</h2>
             <p class="muted" *ngIf="!donors().length">No donations yet.</p>
-            <div class="table-wrap" *ngIf="donors().length">
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Table of donations" *ngIf="donors().length">
               <table class="table">
                 <thead><tr><th scope="col">Donor</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr></thead>
                 <tbody>
@@ -107,16 +107,17 @@ import { VerificationRecordComponent } from './verification-record.component';
           </section>
         </div>
 
-        <aside class="give" #donatePanel aria-label="Donate">
+        <aside class="give" #donatePanel tabindex="-1" aria-label="Donate">
           <div class="give-card">
             <app-fundraiser-progress [campaign]="c"></app-fundraiser-progress>
             <app-donation-form *ngIf="!donated() && !blockedReason()" [campaign]="c" [details]="details" (donated)="onDonated($event)"></app-donation-form>
-            <app-donation-receipt *ngIf="donated() as d" [receipt]="d.receipt" [amount]="d.amount" [recipient]="c.beneficiary_name || c.title" (again)="donated.set(null)"></app-donation-receipt>
+            <app-donation-receipt *ngIf="donated() as d" [receipt]="d.receipt" [amount]="d.amount" [recipient]="c.beneficiary_name || c.title" (again)="donateAgain()"></app-donation-receipt>
           </div>
 
           <div class="share" *ngIf="!blockedReason()">
             <button class="btn btn-outline btn-sm" type="button" (click)="shareWhatsApp(c)">Share on WhatsApp</button>
             <button class="btn btn-outline btn-sm" type="button" (click)="copyLink()">{{ copied() ? 'Link copied' : 'Copy link' }}</button>
+            <span class="sr-only" role="status">{{ copied() ? 'Link copied' : '' }}</span>
           </div>
         </aside>
       </div>
@@ -341,6 +342,11 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
     this.donated.set(gift);
     this.campaign.update((c) => c && { ...c, current_amount: c.current_amount + gift.amount, donor_count: (c.donor_count || 0) + 1 });
     this.donors.update((list) => [gift.donation, ...list]);
+  }
+
+  donateAgain() {
+    this.donated.set(null);
+    this.donatePanel?.nativeElement.focus({ preventScroll: true });
   }
 
   shareWhatsApp(c: Campaign) {

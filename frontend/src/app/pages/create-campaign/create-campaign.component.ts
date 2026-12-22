@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { EMPTY, catchError } from 'rxjs';
+import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { AuthService } from '../../services/auth.service';
 import { SmoothScrollService } from '../../services/smooth-scroll.service';
@@ -19,8 +20,8 @@ import { SupportingDocumentsStepComponent } from './supporting-documents-step.co
   selector: 'app-create-campaign',
   standalone: true,
   imports: [
-    BasicInformationStepComponent, DatePipe, FormProgressComponent, FormsModule, NgIf, PageHeadComponent, ReviewStepComponent,
-    StoryStepComponent, SupportingDocumentsStepComponent,
+    BasicInformationStepComponent, DatePipe, FormProgressComponent, FormsModule, KeepFocusDirective, NgIf, PageHeadComponent,
+    ReviewStepComponent, StoryStepComponent, SupportingDocumentsStepComponent,
   ],
   providers: [CreateFormService],
   template: `
@@ -53,7 +54,7 @@ import { SupportingDocumentsStepComponent } from './supporting-documents-step.co
         <div class="nav">
           <button type="button" class="btn btn-outline" *ngIf="currentStep > 0" (click)="prevStep()">Back</button>
           <button type="button" class="btn btn-primary" *ngIf="currentStep < 3" (click)="nextStep()">Continue</button>
-          <button type="submit" class="btn btn-primary" *ngIf="currentStep === 3" [disabled]="state.submitting() || state.hasBlanks()">{{ state.submitting() ? 'Sending…' : 'Send to a moderator' }}</button>
+          <button type="submit" class="btn btn-primary" appKeepFocus *ngIf="currentStep === 3" [disabled]="state.submitting() || state.hasBlanks()">{{ state.submitting() ? 'Sending…' : 'Send to a moderator' }}</button>
         </div>
 
         <p class="notice error" role="alert" *ngIf="state.submitError()">{{ state.submitError() }}</p>
@@ -77,6 +78,7 @@ export class CreateCampaignComponent {
   readonly auth = inject(AuthService);
   private scroll = inject(SmoothScrollService);
   private router = inject(Router);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly steps = ['Who and how much', 'What happened', 'Documents', 'Check and send'];
   currentStep = 0;
@@ -86,11 +88,23 @@ export class CreateCampaignComponent {
   nextStep(): void {
     if (this.currentStep === 2 && !this.state.uploadsFinished('continuing')) return;
     this.goTo(this.currentStep + 1);
+    this.focusPart();
     if (this.currentStep === 3) this.state.runCheck();
   }
 
   prevStep(): void {
     this.goTo(this.currentStep - 1);
+    this.focusPart();
+  }
+
+  /** The keyboard and screen readers go to the new part too: its heading, once it is there. */
+  private focusPart(): void {
+    setTimeout(() => {
+      const heading = this.host.querySelector<HTMLElement>('form h2');
+      if (!heading) return;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    });
   }
 
   constructor() {

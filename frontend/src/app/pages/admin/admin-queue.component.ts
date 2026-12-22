@@ -2,6 +2,7 @@ import { Component, Input, inject } from '@angular/core';
 import { DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { Campaign } from '../../models/campaign.model';
 import { categoryLabel, rupees } from '../../shared/campaign-format';
 import { ModerationQueueService } from './moderation-queue.service';
@@ -11,9 +12,10 @@ import { plain } from './plain-words';
 @Component({
   selector: 'app-admin-queue',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, NgClass, NgFor, NgIf, RouterLink],
+  imports: [DecimalPipe, FormsModule, KeepFocusDirective, NgClass, NgFor, NgIf, RouterLink],
   template: `
-    <div class="loading-state" *ngIf="queue.loading()">
+    <h2 class="sr-only">Fundraisers in this list</h2>
+    <div class="loading-state" role="status" *ngIf="queue.loading()">
       <p>Loading the queue…</p>
     </div>
 
@@ -77,13 +79,17 @@ import { plain } from './plain-words';
             class="input decision-input"
             [(ngModel)]="queue.notes[c.id]"
             placeholder="Reason for your decision (kept in the log)"
+            [attr.aria-label]="'Reason for your decision about ' + c.title + ' (kept in the log)'"
           />
 
           <div class="btn-group">
-            <a [routerLink]="['/campaigns', c.id]" class="btn btn-outline btn-sm">Open its page</a>
+            <a [routerLink]="['/campaigns', c.id]" class="btn btn-outline btn-sm" [attr.aria-label]="'Open its page: ' + c.title">Open its page</a>
 
             <button
+              type="button"
               class="btn btn-sm btn-primary"
+              appKeepFocus
+              [attr.aria-label]="'Approve ' + c.title"
               (click)="queue.decide(c, 'APPROVE')"
               [disabled]="queue.saving()[c.id]"
             >
@@ -91,7 +97,10 @@ import { plain } from './plain-words';
             </button>
 
             <button
+              type="button"
               class="btn btn-sm btn-outline"
+              appKeepFocus
+              [attr.aria-label]="'Ask for more about ' + c.title"
               (click)="queue.decide(c, 'REQUEST_MORE_INFO')"
               [disabled]="queue.saving()[c.id]"
             >
@@ -99,7 +108,10 @@ import { plain } from './plain-words';
             </button>
 
             <button
+              type="button"
               class="btn btn-sm btn-reject"
+              appKeepFocus
+              [attr.aria-label]="'Reject ' + c.title"
               (click)="queue.decide(c, 'REJECT')"
               [disabled]="queue.saving()[c.id]"
             >
@@ -108,7 +120,7 @@ import { plain } from './plain-words';
           </div>
         </div>
 
-        <div class="decision-feedback mt-2" *ngIf="queue.decided()[c.id]">
+        <div class="decision-feedback mt-2" role="status" *ngIf="queue.decided()[c.id]">
           {{ queue.decided()[c.id] }}
         </div>
       </div>

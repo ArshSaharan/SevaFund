@@ -207,6 +207,9 @@ table { border-collapse: collapse; }
   border-radius: var(--radius-sm);
 }
 
+/* Places the focus is moved to, not controls: a new part of a form, a receipt, the page itself */
+:is(h1, h2, main, aside, section, .receipt)[tabindex="-1"]:focus-visible { outline: none; }
+
 .skip-link {
   position: fixed;
   top: 12px;
@@ -305,7 +308,7 @@ table { border-collapse: collapse; }
 }
 
 /* Data tables */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow: auto hidden; }
 
 .table {
   width: 100%;
@@ -621,7 +624,8 @@ input[type="checkbox"], input[type="radio"] {
 
 .track.live > li:not(.lit)::before { border-color: var(--line-strong); background: var(--track-ground, var(--paper)); color: var(--ink-3); transform: scale(0.86); }
 .track > li > * { transition: opacity 0.5s ease; }
-.track.live > li:not(.lit) > * { opacity: 0.45; }
+/* Steps not reached yet are quieter, but still 4.5:1 against the page */
+.track.live > li:not(.lit) > * { opacity: 0.75; }
 .track h3 { padding-top: 7px; font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem); line-height: 1.15; }
 .track p { max-width: 36em; margin-top: 8px; color: var(--ink-2); }
 

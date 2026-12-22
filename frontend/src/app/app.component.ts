@@ -36,8 +36,13 @@ export class AppComponent {
   private theme = inject(ThemeService);
   private zone = inject(NgZone);
 
+  private opened = false;
+
   /** Opacity only: a transform on <main> would break the sticky and fixed scenes inside it. */
   pageIn(): void {
+    // The link that led here is behind or gone; the keyboard and screen readers go on from the top of the new page.
+    if (this.opened) document.getElementById('main')?.focus({ preventScroll: true });
+    this.opened = true;
     if (reducedMotion()) return;
     this.zone.runOutsideAngular(() => gsap.fromTo('#main', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power1.out', clearProps: 'opacity', overwrite: true }));
   }

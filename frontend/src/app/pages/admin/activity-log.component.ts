@@ -14,24 +14,24 @@ import { plain } from './plain-words';
     <div class="audit-trail-card card">
       <div class="card-header-row">
         <div>
-          <h3>Decision log</h3>
+          <h2>Decision log</h2>
           <p class="card-subhead">Every decision, with its time and reason.</p>
         </div>
       </div>
 
-      <div class="loading-state" *ngIf="loading()">
+      <div class="loading-state" role="status" *ngIf="loading()">
         <p>Loading the log…</p>
       </div>
 
-      <div class="table-responsive" *ngIf="!loading() && entries().length > 0">
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Decision log" *ngIf="!loading() && entries().length > 0">
         <table class="portal-table">
           <thead>
             <tr>
-              <th>Time (UTC)</th>
-              <th>Fundraiser</th>
-              <th>Change</th>
-              <th>Note</th>
-              <th>IP address</th>
+              <th scope="col">Time (UTC)</th>
+              <th scope="col">Fundraiser</th>
+              <th scope="col">Change</th>
+              <th scope="col">Note</th>
+              <th scope="col">IP address</th>
             </tr>
           </thead>
           <tbody>

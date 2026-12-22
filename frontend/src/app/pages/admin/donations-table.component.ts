@@ -15,7 +15,7 @@ import { plain } from './plain-words';
     <div class="donations-ledger-card card">
       <div class="ledger-header-row">
         <div>
-          <h3>Donations</h3>
+          <h2>Donations</h2>
           <p class="card-subhead">Every recorded donation, with its payment reference.</p>
         </div>
 
@@ -42,11 +42,12 @@ import { plain } from './plain-words';
             type="text"
             class="input search-input"
             placeholder="Search by donor, phone, PAN, reference or patient"
+            aria-label="Search by donor, phone, PAN, reference or patient"
             [(ngModel)]="ledger.search"
             (input)="ledger.searchChanged()"
           />
         </div>
-        <select class="input campaign-select" [(ngModel)]="ledger.campaignId" (change)="ledger.load()">
+        <select class="input campaign-select" aria-label="Fundraiser" [(ngModel)]="ledger.campaignId" (change)="ledger.load()">
           <option [value]="0">All fundraisers</option>
           <option *ngFor="let camp of campaigns" [value]="camp.id">
             #{{ camp.id }} - {{ camp.title | slice:0:35 }}…
@@ -54,20 +55,21 @@ import { plain } from './plain-words';
         </select>
       </div>
 
+      <p class="sr-only" role="status">{{ outcome() }}</p>
       <div class="loading-state" *ngIf="ledger.loading()">
         <p>Loading donations…</p>
       </div>
 
-      <div class="table-responsive" *ngIf="!ledger.loading() && ledger.items().length > 0">
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Donations" *ngIf="!ledger.loading() && ledger.items().length > 0">
         <table class="portal-table">
           <thead>
             <tr>
-              <th>Date (UTC) and reference</th>
-              <th>For</th>
-              <th>Donor</th>
-              <th>Amount</th>
-              <th>Payment</th>
-              <th>80G receipt</th>
+              <th scope="col">Date (UTC) and reference</th>
+              <th scope="col">For</th>
+              <th scope="col">Donor</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Payment</th>
+              <th scope="col">80G receipt</th>
             </tr>
           </thead>
           <tbody>
@@ -149,4 +151,11 @@ export class DonationsTableComponent {
   @Input({ required: true }) campaigns: Campaign[] = [];
   readonly ledger = inject(DonationsLedgerService);
   readonly plain = plain;
+
+  /** Read out by screen readers when a search has finished. An error is an alert already. */
+  outcome(): string {
+    if (this.ledger.loading() || this.ledger.error()) return '';
+    const found = this.ledger.items().length;
+    return found ? `${found} ${found === 1 ? 'donation' : 'donations'} listed` : 'No donations match.';
+  }
 }

@@ -52,11 +52,13 @@ import { ModerationQueueService } from './moderation-queue.service';
         </div>
 
         <!-- Filter Tabs -->
-        <div class="tabs-toolbar">
+        <div class="tabs-toolbar" role="group" aria-label="What to show">
           <button
             class="filter-pill"
             *ngFor="let tab of tabs"
+            type="button"
             [class.active]="activeTab === tab.value"
+            [attr.aria-pressed]="activeTab === tab.value"
             (click)="setTab(tab.value)"
           >
             {{ tab.label }}

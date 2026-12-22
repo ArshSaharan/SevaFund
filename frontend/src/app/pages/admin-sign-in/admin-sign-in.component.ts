@@ -2,6 +2,7 @@ import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIf } from '@angular/common';
 import { Router } from '@angular/router';
+import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { apiErrorMessage } from '../../errors/api-error';
 import { AuthService } from '../../services/auth.service';
 
@@ -11,7 +12,7 @@ const NOT_A_MODERATOR = 'That email and password don’t match a moderator accou
 @Component({
   selector: 'app-admin-sign-in',
   standalone: true,
-  imports: [FormsModule, NgIf],
+  imports: [FormsModule, KeepFocusDirective, NgIf],
   template: `
     <div class="admin-page container">
       <div class="admin-header-strip">
@@ -50,7 +51,7 @@ const NOT_A_MODERATOR = 'That email and password don’t match a moderator accou
               placeholder="••••••••"
             />
           </div>
-          <button type="submit" class="btn btn-primary btn-full mt-4" [disabled]="loading()">
+          <button type="submit" class="btn btn-primary btn-full mt-4" appKeepFocus [disabled]="loading()">
             {{ loading() ? 'Signing in…' : 'Sign in' }}
           </button>
           <div class="notice error mt-3" role="alert" *ngIf="error()">{{ error() }}</div>

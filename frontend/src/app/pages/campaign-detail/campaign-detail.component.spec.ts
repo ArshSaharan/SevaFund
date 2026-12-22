@@ -266,7 +266,9 @@ describe('Fundraiser page', () => {
       await page.type('#give-amount', '1000');
       (await checkout()).handler(PAID);
       page.answer('/campaigns/1/donate', {}, 201);
+      expect(document.activeElement).withContext('the form and its focus are gone').toBe(page.get('.receipt'));
       page.click('aside button', 'Donate again');
+      expect(document.activeElement).toBe(page.get('aside.give'));
       await page.settle();
       expect(page.get<HTMLInputElement>('#d-name').value).toBe('Asha');
       expect(donateButton().textContent).toContain('Donate ₹1,000');

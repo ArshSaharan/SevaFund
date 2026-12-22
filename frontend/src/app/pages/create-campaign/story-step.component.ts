@@ -1,13 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { CreateFormService } from './create-form.service';
 
 /** Part 2: the hospital, the story, and help with writing it. */
 @Component({
   selector: 'app-story-step',
   standalone: true,
-  imports: [FormsModule, NgIf],
+  imports: [FormsModule, KeepFocusDirective, NgIf],
   template: `
     <section aria-labelledby="s2">
       <h2 id="s2">What happened, and what the money will pay for</h2>
@@ -63,7 +64,7 @@ import { CreateFormService } from './create-form.service';
           <label class="form-label" for="ai3">About the patient</label>
           <input id="ai3" class="input" type="text" [(ngModel)]="state.aiHints.patient" name="ai_patient" placeholder="Age, where they live, family" />
         </div>
-        <button type="button" class="btn btn-outline" (click)="state.writeStory()" [disabled]="state.enhancing()">{{ state.enhancing() ? 'Writing the draft…' : 'Write a draft' }}</button>
+        <button type="button" class="btn btn-outline" appKeepFocus (click)="state.writeStory()" [disabled]="state.enhancing()">{{ state.enhancing() ? 'Writing the draft…' : 'Write a draft' }}</button>
         <p class="notice error" role="alert" *ngIf="state.enhanceError()">{{ state.enhanceError() }}</p>
       </details>
     </section>

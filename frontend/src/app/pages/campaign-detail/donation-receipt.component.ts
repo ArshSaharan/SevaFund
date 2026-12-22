@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { DonationReceipt } from '../../models/campaign.model';
 import { gatewayFee, rupees } from '../../shared/campaign-format';
@@ -10,7 +10,7 @@ import { gatewayFee, rupees } from '../../shared/campaign-format';
   imports: [NgIf],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="receipt" role="status">
+    <div class="receipt" role="status" #slip tabindex="-1">
       <h2>Thank you. Your donation is recorded.</h2>
       <p>Razorpay confirmed {{ rupees(amount) }} for {{ recipient }}.</p>
       <dl class="fees">
@@ -32,12 +32,18 @@ import { gatewayFee, rupees } from '../../shared/campaign-format';
     @media print { .btn { display: none; } }
   `],
 })
-export class DonationReceiptComponent {
+export class DonationReceiptComponent implements AfterViewInit {
+  @ViewChild('slip') private slip!: ElementRef<HTMLElement>;
   @Input({ required: true }) receipt!: DonationReceipt;
   /** What was paid. Kept apart from the form's field, so editing one never changes the other. */
   @Input({ required: true }) amount = 0;
   @Input({ required: true }) recipient = '';
   @Output() readonly again = new EventEmitter<void>();
+
+  /** The form and its button are gone; the keyboard and screen readers go on from here. */
+  ngAfterViewInit(): void {
+    this.slip.nativeElement.focus({ preventScroll: true });
+  }
 
   readonly rupees = rupees;
   readonly gatewayFee = gatewayFee;

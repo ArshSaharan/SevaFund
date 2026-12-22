@@ -71,6 +71,7 @@ type SortKey = 'trending' | 'newest' | 'most_funded';
         <button class="btn btn-outline btn-sm mt-3" type="button" (click)="resetFilters()">Clear the filters</button>
       </div>
 
+      <h2 class="sr-only">Fundraisers found</h2>
       <div class="results" [class.stale]="loading()">
         <app-campaign-row *ngFor="let c of campaigns(); trackBy: trackById; let i = index" [campaign]="c" appReveal [revealDelay]="(i % 4) * 0.07"></app-campaign-row>
       </div>

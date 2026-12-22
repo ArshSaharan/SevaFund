@@ -120,26 +120,28 @@ type AuthMethod = 'OTP' | 'GOOGLE' | 'EMAIL';
       </div>
 
       <!-- Email / password -->
-      <form class="auth-body" role="tabpanel" id="auth-panel" [attr.aria-labelledby]="'auth-tab-' + authMethod" *ngIf="authMethod === 'EMAIL'" (ngSubmit)="submitEmailAuth()">
-        <label class="form-label" for="auth-email">Email address</label>
-        <input id="auth-email" type="email" class="input" [(ngModel)]="email" name="email" placeholder="name@example.com" autocomplete="email" />
+      <div class="auth-body" role="tabpanel" id="auth-panel" [attr.aria-labelledby]="'auth-tab-' + authMethod" *ngIf="authMethod === 'EMAIL'">
+        <form (ngSubmit)="submitEmailAuth()">
+          <label class="form-label" for="auth-email">Email address</label>
+          <input id="auth-email" type="email" class="input" [(ngModel)]="email" name="email" placeholder="name@example.com" autocomplete="email" />
 
-        <label class="form-label mt-3" for="auth-password">Password</label>
-        <input id="auth-password" type="password" class="input" [(ngModel)]="password" name="password" placeholder="••••••••" [attr.autocomplete]="isRegisterMode ? 'new-password' : 'current-password'" />
+          <label class="form-label mt-3" for="auth-password">Password</label>
+          <input id="auth-password" type="password" class="input" [(ngModel)]="password" name="password" placeholder="••••••••" [attr.autocomplete]="isRegisterMode ? 'new-password' : 'current-password'" />
 
-        <ng-container *ngIf="isRegisterMode">
-          <label class="form-label mt-3" for="auth-name">Your full name</label>
-          <input id="auth-name" type="text" class="input" [(ngModel)]="fullName" name="full_name" placeholder="Enter your full name" autocomplete="name" />
-        </ng-container>
+          <ng-container *ngIf="isRegisterMode">
+            <label class="form-label mt-3" for="auth-name">Your full name</label>
+            <input id="auth-name" type="text" class="input" [(ngModel)]="fullName" name="full_name" placeholder="Enter your full name" autocomplete="name" />
+          </ng-container>
 
-        <button type="submit" class="btn btn-primary btn-full mt-4" appKeepFocus [disabled]="emailLoading()">
-          {{ emailLoading() ? 'Please wait…' : (isRegisterMode ? 'Create account' : 'Sign in') }}
-        </button>
+          <button type="submit" class="btn btn-primary btn-full mt-4" appKeepFocus [disabled]="emailLoading()">
+            {{ emailLoading() ? 'Please wait…' : (isRegisterMode ? 'Create account' : 'Sign in') }}
+          </button>
 
-        <div class="auth-toggle-row mt-3">
-          <span>{{ isRegisterMode ? 'Already registered?' : 'New to SevaFund?' }} <button type="button" class="text-link" (click)="isRegisterMode = !isRegisterMode">{{ isRegisterMode ? 'Sign in' : 'Create an account' }}</button></span>
-        </div>
-      </form>
+          <div class="auth-toggle-row mt-3">
+            <span>{{ isRegisterMode ? 'Already registered?' : 'New to SevaFund?' }} <button type="button" class="text-link" (click)="isRegisterMode = !isRegisterMode">{{ isRegisterMode ? 'Sign in' : 'Create an account' }}</button></span>
+          </div>
+        </form>
+      </div>
 
       <div class="notice error mt-3" *ngIf="authError()" role="alert">{{ authError() }}</div>
     </app-dialog>

@@ -115,6 +115,7 @@ export class HeaderComponent implements AfterViewInit, OnDestroy {
   private router = inject(Router);
 
   @ViewChild('header') private headerRef!: ElementRef<HTMLElement>;
+  @ViewChild('menuToggle') private menuToggle?: ElementRef<HTMLElement>;
 
   readonly menuOpen = signal(false);
   /** True while the visitor is heading down the page, when the bar gets out of the way. */
@@ -149,6 +150,8 @@ export class HeaderComponent implements AfterViewInit, OnDestroy {
   }
 
   closeMenu(): void {
+    // Whoever was inside the menu goes back to its button; otherwise their place on the page would be lost.
+    if (this.menuOpen() && document.getElementById('mobile-menu')?.contains(document.activeElement)) this.menuToggle?.nativeElement.focus();
     this.menuOpen.set(false);
   }
 

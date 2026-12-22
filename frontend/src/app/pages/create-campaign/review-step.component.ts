@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { KeepFocusDirective } from '../../components/dialog/keep-focus.directive';
 import { categoryLabel, rupees } from '../../shared/campaign-format';
 import { CreateFormService } from './create-form.service';
 
@@ -7,7 +8,7 @@ import { CreateFormService } from './create-form.service';
 @Component({
   selector: 'app-review-step',
   standalone: true,
-  imports: [DecimalPipe, NgFor, NgIf],
+  imports: [DecimalPipe, KeepFocusDirective, NgFor, NgIf],
   template: `
     <section aria-labelledby="s4">
       <h2 id="s4">Check it, then send it</h2>
@@ -45,7 +46,7 @@ import { CreateFormService } from './create-form.service';
         <p class="field-hint">This score is advice for the moderator. It doesn’t approve or reject anything by itself.</p>
       </div>
 
-      <button type="button" class="btn btn-outline btn-sm again" (click)="state.runCheck()" [disabled]="state.verifying()">Check again</button>
+      <button type="button" class="btn btn-outline btn-sm again" appKeepFocus (click)="state.runCheck()" [disabled]="state.verifying()">Check again</button>
     </section>
   `,
   styleUrl: './form-part.css',
