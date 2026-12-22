@@ -54,7 +54,9 @@ import { SITE } from '../../shared/site-info';
 
           <h2 appReveal>On your device</h2>
           <p>
-            Your browser keeps your sign-in and your light or dark setting. We don’t use advertising or tracking
+            Your browser keeps your sign-in and your light or dark setting. If you start a fundraiser while signed in, it
+            also keeps your unsent story and answers for up to 14 days, but not the names, your mobile number, the
+            hospital ID or your documents. We don’t use advertising or tracking
             cookies. The page’s lettering is loaded from Google Fonts, and the payment window from Razorpay.
           </p>
 

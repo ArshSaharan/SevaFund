@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Page, fundraiser, person, provideFakeServer, signedInAs } from '../../../testing/page';
+import { AuthService } from '../../services/auth.service';
 import { CreateCampaignComponent } from './create-campaign.component';
 
 const DOCUMENT = { doc_type: 'HOSPITAL_ESTIMATE', title: 'estimate', file_url: '/private/e.pdf', verified: false };
@@ -132,5 +133,125 @@ describe('Start a fundraiser', () => {
     page.answer('/campaigns', { detail: [{ type: 'string_too_short', loc: ['body', 'story'], ctx: { min_length: 20 } }] }, 422);
     expect(page.text('form > [role=alert]')).toBe('Story must be at least 20 characters.');
     expect(page.text('dl')).toContain('Heart surgery for my father');
+  });
+
+  describe('the draft in this browser', () => {
+    const KEY = 'sevafund_draft_7';
+    const stored = () => localStorage.getItem(KEY);
+    /** The visitor leaves and opens the page again. */
+    const comeBack = () => {
+      fixture.destroy();
+      start();
+    };
+
+    it('brings the answers back, and says what it did not keep', async () => {
+      await fillFirstPart();
+      comeBack();
+      await page.settle();
+      expect(page.get<HTMLInputElement>('#title').value).toBe('Heart surgery for my father');
+      expect(page.get<HTMLInputElement>('#goal').value).toBe('250000');
+      expect(page.get<HTMLInputElement>('#ben').value).toBe('');
+      expect(page.text('[role=status]')).toContain('names, your mobile number, the hospital ID and your documents were not kept');
+      expect(part()).toContain('1. Who and how much');
+    });
+
+    it('never writes names, the phone number, the hospital ID, documents, hints or ID numbers', async () => {
+      await fillFirstPart();
+      next();
+      await page.type('#uhid', 'UHID-77');
+      await page.type('#ai1', 'Private hint');
+      await page.type('#story', 'His PAN is ABCDE1234F and Aadhaar 2345 6789 0123.');
+      next();
+      upload('estimate.pdf');
+      page.answer('/documents/upload', DOCUMENT, 201);
+      await page.type('#org', 'Meera Organiser');
+      await page.type('#orgp', '9876543210');
+      fixture.destroy();
+      expect(stored()).toContain('Heart surgery for my father');
+      for (const secret of ['Ram Nair', 'UHID-77', 'Private hint', 'ABCDE1234F', '6789', 'estimate', 'private/e.pdf', 'Meera Organiser', '9876543210']) {
+        expect(stored()).withContext(secret).not.toContain(secret);
+      }
+      start();
+      next();
+      expect(page.text()).withContext('the removed numbers must be dealt with before sending').toContain('blanks to fill in');
+    });
+
+    it('saves shortly after typing stops, and when the tab is closed', async () => {
+      await page.type('#title', 'First');
+      expect(stored()).toBeNull();
+      await page.settle(900);
+      expect(stored()).toContain('First');
+      await page.type('#title', 'Second');
+      window.dispatchEvent(new Event('pagehide'));
+      expect(stored()).toContain('Second');
+    });
+
+    it('is gone once the fundraiser is sent, but not when sending fails', async () => {
+      await fillFirstPart();
+      next(); next(); next();
+      page.answer('/ai/verify-request', {});
+      window.dispatchEvent(new Event('pagehide'));
+      submit();
+      page.answer('/campaigns', {}, 500);
+      expect(stored()).not.toBeNull();
+      submit();
+      page.answer('/campaigns', fundraiser(), 201);
+      fixture.destroy();
+      expect(stored()).toBeNull();
+    });
+
+    it('can be thrown away', async () => {
+      await fillFirstPart();
+      comeBack();
+      page.click('[role=status] button', 'Start again');
+      await page.settle();
+      expect(page.get<HTMLInputElement>('#title').value).toBe('');
+      expect(page.find('[role=status]')).toBeNull();
+      fixture.destroy();
+      expect(stored()).toBeNull();
+    });
+
+    it('belongs to one person, and is not kept for someone who is signed out', async () => {
+      const auth = TestBed.inject(AuthService);
+      await fillFirstPart();
+      fixture.destroy();
+      auth.logout();
+      start();
+      await page.settle();
+      expect(page.get<HTMLInputElement>('#title').value).toBe('');
+      await page.type('#title', 'Typed while signed out');
+      fixture.destroy();
+      expect(Object.keys(localStorage).filter((k) => k.includes('draft'))).toEqual([KEY]);
+      auth.currentUser.set(person('USER', { id: 8 }));
+      start();
+      await page.settle();
+      expect(page.get<HTMLInputElement>('#title').value).toBe('');
+    });
+
+    it('keeps what was typed before signing in', async () => {
+      const auth = TestBed.inject(AuthService);
+      fixture.destroy();
+      auth.logout();
+      start();
+      await page.type('#title', 'Typed first');
+      auth.currentUser.set(person());
+      await page.settle();
+      expect(page.get<HTMLInputElement>('#title').value).toBe('Typed first');
+      fixture.destroy();
+      expect(stored()).toContain('Typed first');
+    });
+
+    it('appears when its owner signs in on an untouched form', async () => {
+      const auth = TestBed.inject(AuthService);
+      await fillFirstPart();
+      fixture.destroy();
+      auth.logout();
+      start();
+      await page.settle();
+      auth.currentUser.set(person());
+      await page.settle();
+      await page.settle();
+      expect(page.get<HTMLInputElement>('#title').value).toBe('Heart surgery for my father');
+    });
   });
 });
