@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { CampaignService } from '../../services/campaign.service';
 import { DonationService } from '../../services/donation.service';
+import { apiErrorDetail, apiErrorMessage } from '../../errors/api-error';
 import { AuthService } from '../../services/auth.service';
 import { Campaign, CampaignAudit, CampaignDonation, CampaignUpdate, DonationReceipt } from '../../models/campaign.model';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
@@ -20,6 +21,8 @@ interface CostLine {
   amount: number;
 }
 
+const PAYMENTS_DOWN = 'Online payments are unavailable right now.';
+
 @Component({
   selector: 'app-campaign-detail',
   standalone: true,
@@ -28,9 +31,16 @@ interface CostLine {
     <p class="container state" *ngIf="loading()">Loading the fundraiser…</p>
 
     <div class="container state" *ngIf="!loading() && !campaign()">
-      <h1>We couldn’t find this fundraiser</h1>
-      <p>It may have been removed, or the link may be wrong.</p>
-      <a routerLink="/campaigns" class="btn btn-primary mt-4">See all fundraisers</a>
+      <ng-container *ngIf="loadError(); else missing">
+        <h1>We couldn’t load this fundraiser</h1>
+        <p role="alert">{{ loadError() }}</p>
+        <button type="button" class="btn btn-primary mt-4" (click)="load()">Try again</button>
+      </ng-container>
+      <ng-template #missing>
+        <h1>We couldn’t find this fundraiser</h1>
+        <p>It may have been removed, or the link may be wrong.</p>
+        <a routerLink="/campaigns" class="btn btn-primary mt-4">See all fundraisers</a>
+      </ng-template>
     </div>
 
     <ng-container *ngIf="!loading() && campaign() as c">
@@ -368,6 +378,8 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
 
   campaign = signal<Campaign | null>(null);
   loading = signal(true);
+  /** Set when loading failed for a reason other than the fundraiser not existing. */
+  loadError = signal('');
   donors = signal<CampaignDonation[]>([]);
   updates = signal<CampaignUpdate[]>([]);
 
@@ -486,8 +498,14 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
       if (user.phone_number) this.donorPhone = user.phone_number.replace('+91', '').trim();
     }
 
+    this.load();
+  }
+
+  load() {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
+      this.loading.set(true);
+      this.loadError.set('');
       this.campaignService.getCampaign(+id).subscribe({
         next: (c) => {
           this.campaign.set(c);
@@ -504,7 +522,12 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
           this.campaignService.getCampaignAudit(+id).subscribe({ next: (a) => this.audit.set(a), error: () => {} });
           if (!this.blockedReason()) loadRazorpayCheckout().catch(() => { /* retried when the donor presses Donate */ });
         },
-        error: () => this.loading.set(false)
+        error: (err) => {
+          // 404: no such fundraiser. 422: the address isn't a number, so there can't be one.
+          const missing = err?.status === 404 || err?.status === 422;
+          this.loadError.set(missing ? '' : apiErrorMessage(err, 'Please try again.'));
+          this.loading.set(false);
+        }
       });
     }
   }
@@ -581,7 +604,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.donating.set(false);
-        this.donationError.set(err?.error?.detail || 'Online payments are unavailable right now. No payment was taken.');
+        this.donationError.set(`${apiErrorMessage(err, PAYMENTS_DOWN, PAYMENTS_DOWN)} No payment was taken.`);
       }
     });
   }
@@ -631,7 +654,8 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         // The donor has already paid at this point, so never suggest paying again.
-        const reason = err?.error?.detail ? ` (${err.error.detail})` : '';
+        const detail = apiErrorDetail(err);
+        const reason = detail ? ` (${detail})` : '';
         this.donationError.set(`We could not confirm payment ${gatewayData.gateway_payment_id}${reason}. `
           + 'If money was debited, please do not pay again; share this payment ID with support so it can be reconciled.');
         this.donating.set(false);

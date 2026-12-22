@@ -7,10 +7,13 @@ import { AiService } from '../../services/ai.service';
 import { Subject } from 'rxjs';
 import { debounceTime, finalize, takeUntil } from 'rxjs/operators';
 import { ProofDocument, VerificationResult } from '../../models/campaign.model';
+import { apiErrorMessage } from '../../errors/api-error';
 import { AuthService } from '../../services/auth.service';
 import { SmoothScrollService } from '../../services/smooth-scroll.service';
 import { PageHeadComponent } from '../../components/page-head/page-head.component';
 import { CATEGORIES, categoryLabel, rupees } from '../../shared/campaign-format';
+
+const WRITING_TOOL_DOWN = 'The writing tool isn’t available right now. Please write it yourself.';
 
 @Component({
   selector: 'app-create-campaign',
@@ -236,6 +239,7 @@ import { CATEGORIES, categoryLabel, rupees } from '../../shared/campaign-format'
           </p>
 
           <p class="text" *ngIf="verifying()" role="status">Running the automatic checks…</p>
+          <p class="notice error" role="alert" *ngIf="!verifying() && verifyError()">{{ verifyError() }}</p>
 
           <div class="result" *ngIf="!verifying() && liveScore() as r">
             <h3>Automatic check: {{ (r.authenticity_score ?? r.overall_score) | number: '1.0-0' }} out of 100</h3>
@@ -343,6 +347,7 @@ export class CreateCampaignComponent implements OnInit, OnDestroy {
   enhancing = signal(false);
   enhanceError = signal('');
   verifying = signal(false);
+  verifyError = signal('');
   liveScore = signal<VerificationResult | null>(null);
   uploadedDocuments: ProofDocument[] = [];
   documentType = 'HOSPITAL_ESTIMATE';
@@ -389,7 +394,7 @@ export class CreateCampaignComponent implements OnInit, OnDestroy {
         this.enhancing.set(false);
       },
       error: (err) => {
-        this.enhanceError.set(err?.error?.detail || 'The writing tool isn’t available right now. Please write it yourself.');
+        this.enhanceError.set(apiErrorMessage(err, WRITING_TOOL_DOWN, WRITING_TOOL_DOWN));
         this.enhancing.set(false);
       }
     });
@@ -401,6 +406,7 @@ export class CreateCampaignComponent implements OnInit, OnDestroy {
       return;
     }
     this.verifying.set(true);
+    this.verifyError.set('');
     this.aiService.preCheckVerification({
       title: this.form.title,
       category: this.form.category,
@@ -417,7 +423,11 @@ export class CreateCampaignComponent implements OnInit, OnDestroy {
         this.liveScore.set(res);
         this.verifying.set(false);
       },
-      error: () => this.verifying.set(false)
+      error: (err) => {
+        this.liveScore.set(null);
+        this.verifyError.set(apiErrorMessage(err, 'The automatic check could not run.'));
+        this.verifying.set(false);
+      }
     });
   }
 
@@ -434,7 +444,7 @@ export class CreateCampaignComponent implements OnInit, OnDestroy {
         if (remaining === 0) this.uploadingDocs.set(false);
       })).subscribe({
         next: (document) => this.uploadedDocuments.push(document),
-        error: (err) => this.uploadError.set(err?.error?.detail || `Could not upload ${file.name}.`),
+        error: (err) => this.uploadError.set(apiErrorMessage(err, `Could not upload ${file.name}.`)),
       });
     }
     input.value = '';
@@ -524,7 +534,7 @@ export class CreateCampaignComponent implements OnInit, OnDestroy {
         this.router.navigate(['/campaigns', c.id]);
       },
       error: (err) => {
-        this.submitError.set(err?.error?.detail || 'Submission failed. Please try again.');
+        this.submitError.set(apiErrorMessage(err, 'Submission failed. Please try again.'));
         this.submitting.set(false);
       }
     });

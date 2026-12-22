@@ -15,6 +15,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
+import { apiErrorMessage } from '../../errors/api-error';
 import { AuthService, SignInMethods } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { SmoothScrollService } from '../../services/smooth-scroll.service';
@@ -581,7 +582,7 @@ export class NavbarComponent implements AfterViewInit, AfterViewChecked, OnDestr
           this.phoneSendFailed.set(true);
           return;
         }
-        this.authError.set(err?.error?.detail || 'Failed to send OTP.');
+        this.authError.set(apiErrorMessage(err, 'We couldn’t send the code. Please try again.'));
       }
     });
   }
@@ -596,7 +597,7 @@ export class NavbarComponent implements AfterViewInit, AfterViewChecked, OnDestr
       },
       error: (err) => {
         this.otpLoading.set(false);
-        this.authError.set(err?.error?.detail || 'Invalid OTP code.');
+        this.authError.set(apiErrorMessage(err, 'That code isn’t right.'));
       }
     });
   }
@@ -612,7 +613,7 @@ export class NavbarComponent implements AfterViewInit, AfterViewChecked, OnDestr
         },
         error: (err) => {
           this.googleLoading.set(false);
-          this.authError.set(err?.error?.detail || 'Google sign-in failed on server.');
+          this.authError.set(apiErrorMessage(err, 'Google sign-in didn’t work.', 'Google sign-in isn’t available right now. Please use your email and password.'));
         }
       });
     } else {
@@ -639,7 +640,7 @@ export class NavbarComponent implements AfterViewInit, AfterViewChecked, OnDestr
         ...done,
         error: (err) => {
           this.emailLoading.set(false);
-          this.authError.set(err?.error?.detail || 'Registration failed.');
+          this.authError.set(apiErrorMessage(err, 'We couldn’t create your account. Please check your details.'));
         }
       });
     } else {
@@ -647,7 +648,7 @@ export class NavbarComponent implements AfterViewInit, AfterViewChecked, OnDestr
         ...done,
         error: (err) => {
           this.emailLoading.set(false);
-          this.authError.set(err?.error?.detail || 'Invalid email or password.');
+          this.authError.set(apiErrorMessage(err, 'Invalid email or password.'));
         }
       });
     }

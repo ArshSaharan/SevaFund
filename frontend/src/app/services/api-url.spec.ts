@@ -25,7 +25,9 @@ describe('API address', () => {
 
   function expectRequest(call: Observable<unknown>, path: string): void {
     call.subscribe();
-    http.expectOne((req) => req.url === environment.apiUrl + path).flush({});
+    const sent = http.match(() => true);
+    expect(sent.map((s) => s.request.url)).toEqual([environment.apiUrl + path]);
+    sent.forEach((s) => s.flush({}));
   }
 
   it('is on the same domain in production and on the local server in development', () => {
