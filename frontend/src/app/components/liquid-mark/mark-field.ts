@@ -35,7 +35,7 @@ export function buildMarkField(): Uint8Array | null {
   let deepest = 1;
   for (let i = 0; i < n * n; i++) deepest = Math.max(deepest, Math.sqrt(inside[i]));
 
-  let height = new Float32Array(n * n);
+  let height: Float32Array = new Float32Array(n * n);
   for (let i = 0; i < n * n; i++) {
     const d = Math.min(1, Math.sqrt(inside[i]) / deepest);
     height[i] = Math.sqrt(1 - (1 - d) * (1 - d));
@@ -44,7 +44,7 @@ export function buildMarkField(): Uint8Array | null {
   for (let pass = 0; pass < 3; pass++) height = blur(height, n, 9);
 
   // Distances are measured from whole pixels; a small blur takes the stair-steps off the outline.
-  let signed = new Float32Array(n * n);
+  let signed: Float32Array = new Float32Array(n * n);
   for (let i = 0; i < n * n; i++) signed[i] = Math.max(-EDGE_RANGE, Math.min(EDGE_RANGE, Math.sqrt(inside[i]) - Math.sqrt(outside[i])));
   for (let pass = 0; pass < 2; pass++) signed = blur(signed, n, 1);
 
