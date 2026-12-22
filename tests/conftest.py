@@ -159,6 +159,16 @@ def make_user(db_session):
     return _make
 
 
+@pytest.fixture
+def approve(client, make_user):
+    """Publishes a fundraiser the only way there is: an administrator approves it."""
+    def _approve(campaign_id):
+        _, admin = make_user("ADMIN")
+        res = client.post(f"/api/admin/campaigns/{campaign_id}/decision", json={"decision": "APPROVE"}, headers=admin)
+        assert res.status_code == 200 and res.json()["status"] == "ACTIVE"
+    return _approve
+
+
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_db():
     Base.metadata.create_all(bind=test_engine)

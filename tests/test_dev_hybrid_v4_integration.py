@@ -155,8 +155,8 @@ def high_score(monkeypatch):
     monkeypatch.setattr(ai_verifier, "verify_campaign_request", fake)
 
 
-def test_flag_is_off_by_default_and_production_behaviour_is_unchanged(client, db_session, uploads, high_score, monkeypatch,
-                                                                       fake_razorpay):
+def test_flag_is_off_by_default_and_only_a_moderator_publishes(client, db_session, uploads, high_score, monkeypatch,
+                                                                fake_razorpay):
     global RAZORPAY
     RAZORPAY = fake_razorpay
     monkeypatch.delenv("SEVAFUND_DEV_HYBRID_V4", raising=False)
@@ -166,9 +166,9 @@ def test_flag_is_off_by_default_and_production_behaviour_is_unchanged(client, db
     campaign = create_legit(client, headers)
     assert campaign["status"] == "PENDING_VERIFICATION"
     assert client.get(f"/api/dev/hybrid-v4/campaigns/{campaign['id']}", headers=headers).status_code == 404
-    assert donate(client, campaign["id"]).status_code == 201                      # production: pending accepts donations
+    assert donate(client, campaign["id"]).status_code == 400                      # not approved: no donations
     assert client.post(f"/api/campaigns/{campaign['id']}/verify", headers=headers).status_code == 200
-    assert status_of(client, campaign["id"]) == "ACTIVE"                           # production: the score publishes
+    assert status_of(client, campaign["id"]) == "PENDING_VERIFICATION"             # a score never publishes
     assert "/api/dev/hybrid-v4/campaigns/{campaign_id}" not in client.get("/openapi.json").json()["paths"]
 
 

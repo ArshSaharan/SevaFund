@@ -235,8 +235,13 @@ def update_campaign(
         blocked = dev_hybrid_v4_integration.goal_change_block_reason(db, campaign, update_dict.get("goal_amount"))
         if blocked:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=blocked)
+    # What the moderator approved is what donors must see, so the organiser's changes to a published fundraiser go back
+    # to the queue. Everything counts except the closing date.
+    changed = any(getattr(campaign, field) != val for field, val in update_dict.items() if field != "deadline")
     for field, val in update_dict.items():
         setattr(campaign, field, val)
+    if changed and campaign.status == "ACTIVE" and current_user.role != "ADMIN":
+        campaign.status = "PENDING_VERIFICATION"
 
     campaign.updated_at = datetime.datetime.utcnow()
     db.commit()
@@ -252,6 +257,7 @@ async def verify_campaign(
     """
     Triggers or re-evaluates the AI Verification engine on an existing campaign.
     Updates the campaign's authenticity score and logs a new audit trail.
+    The check only advises: publishing and rejecting are an administrator's decision (POST /admin/campaigns/{id}/decision).
     """
     campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
     if not campaign:
@@ -287,10 +293,8 @@ async def verify_campaign(
     if dev_hybrid_v4_flag.enabled():  # development-only: a score never publishes; only four confirmations activate
         from app.services import dev_hybrid_v4_integration
         await dev_hybrid_v4_integration.assess_and_record(db, campaign)
-    elif ai_result.recommendation == "AUTO_APPROVE" and campaign.status in ("PENDING_VERIFICATION", "FLAGGED"):
-        campaign.status = "ACTIVE"
-    elif ai_result.recommendation == "REJECT":
-        campaign.status = "REJECTED"
+    elif ai_result.recommendation == "REJECT" and campaign.status in ("PENDING_VERIFICATION", "ACTIVE"):
+        campaign.status = "FLAGGED"        # hidden and closed to donations until a moderator looks at it
 
     audit = VerificationAudit(
         campaign_id=campaign.id,

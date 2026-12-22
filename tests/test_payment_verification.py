@@ -21,12 +21,13 @@ payments = importlib.import_module("app.services.payment_service")
 
 
 @pytest.fixture
-def campaign(client, make_user):
+def campaign(client, make_user, approve):
     _, organiser = make_user()
     res = client.post("/api/campaigns", headers=organiser, json={
         "title": "Payment verification test campaign", "category": "MEDICAL", "goal_amount": 100000.0,
         "story": "A campaign used only to test payment verification.", "city": "Pune", "state": "Maharashtra"})
     assert res.status_code == 201
+    approve(res.json()["id"])
     return res.json()["id"]
 
 
@@ -75,11 +76,12 @@ def test_a_donation_without_a_complete_payment_is_rejected(client, db_session, f
     assert state(db_session, campaign) == (0.0, 0, 0)
 
 
-def test_wrong_or_unknown_order_ids_are_rejected(client, db_session, fake_razorpay, campaign, make_user):
+def test_wrong_or_unknown_order_ids_are_rejected(client, db_session, fake_razorpay, campaign, make_user, approve):
     _, organiser = make_user()
     other = client.post("/api/campaigns", headers=organiser, json={
         "title": "Another campaign for order checks", "category": "MEDICAL", "goal_amount": 5000.0,
         "story": "Used to check that orders belong to their campaign.", "city": "Pune", "state": "Maharashtra"}).json()["id"]
+    approve(other)
     paid_other = fake_razorpay.pay(create_order(client, other))                 # a genuine payment for ANOTHER campaign
     assert donate(client, campaign, **paid_other).status_code == 400
     paid = fake_razorpay.pay(create_order(client, campaign))

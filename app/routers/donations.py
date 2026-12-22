@@ -46,6 +46,12 @@ def create_payment_order(
         if blocked:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=blocked)
 
+    # The site hides the form for these; this is what actually stops the payment. /donate has no such check on purpose:
+    # its donor has already paid, for an order that could only be created while the fundraiser was published.
+    if campaign.status != "ACTIVE":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="A moderator has not approved this fundraiser, so it cannot receive donations.")
+
     if (req.currency or "INR").upper() != "INR":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only INR payments are supported.")
     try:
