@@ -9,7 +9,6 @@ import { ThemeService } from './services/theme.service';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
   imports: [RouterOutlet, HeaderComponent, FooterComponent, RouteProgressComponent],
   template: `
     <app-route-progress></app-route-progress>

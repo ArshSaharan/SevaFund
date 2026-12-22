@@ -6,7 +6,6 @@ import { percentRaised, rupees } from '../../shared/campaign-format';
 /** How much has been raised, as a figure and as a bar. Both glide to the new total after a donation. */
 @Component({
   selector: 'app-fundraiser-progress',
-  standalone: true,
   imports: [CountUpDirective, FillDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

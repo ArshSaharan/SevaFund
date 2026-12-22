@@ -9,7 +9,6 @@ import { plain } from './plain-words';
 /** Every recorded donation, searched on the server. Shows personal details, which the API gives to moderators only. */
 @Component({
   selector: 'app-donations-table',
-  standalone: true,
   imports: [DatePipe, DecimalPipe, FormsModule, NgFor, NgIf, RouterLink, SlicePipe],
   template: `
     <div class="donations-ledger-card card">

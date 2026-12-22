@@ -10,7 +10,7 @@ import { gsap, onEnter, reducedMotion } from './motion';
  *   <strong [appCount]="c.current_amount"></strong>              ₹8,48,500
  *   <span [appCount]="30" [countAs]="percent"></span>            30%
  */
-@Directive({ selector: '[appCount]', standalone: true })
+@Directive({ selector: '[appCount]' })
 export class CountUpDirective implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ alias: 'appCount', required: true }) value = 0;
   @Input() countAs: (n: number) => string = rupees;

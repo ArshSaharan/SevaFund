@@ -14,7 +14,6 @@ export const MAIN_LINKS = [
 /** The links in the header on wide screens. MobileNavigationComponent takes over on small ones. */
 @Component({
   selector: 'app-navigation-links',
-  standalone: true,
   imports: [NgFor, NgIf, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

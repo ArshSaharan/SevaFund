@@ -20,7 +20,6 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, iframe, summary, [t
  */
 @Component({
   selector: 'app-dialog',
-  standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

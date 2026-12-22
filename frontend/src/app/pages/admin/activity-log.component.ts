@@ -8,7 +8,6 @@ import { plain } from './plain-words';
 /** Every past decision, newest first as the server sends them. Reads the log each time it is opened. */
 @Component({
   selector: 'app-activity-log',
-  standalone: true,
   imports: [DatePipe, NgFor, NgIf],
   template: `
     <div class="audit-trail-card card">

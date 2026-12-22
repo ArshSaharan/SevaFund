@@ -7,7 +7,6 @@ import { MAIN_LINKS } from './navigation-links.component';
 /** Small screens: the same links in a panel under the header, with signing in and out. The header opens and closes it. */
 @Component({
   selector: 'app-mobile-navigation',
-  standalone: true,
   imports: [NgFor, NgIf, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

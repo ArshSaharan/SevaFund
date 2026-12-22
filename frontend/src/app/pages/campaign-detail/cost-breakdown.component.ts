@@ -6,7 +6,6 @@ import { CostLine, rupees } from '../../shared/campaign-format';
 /** The organiser's own costs, as a bar split by share and as a table with the total. */
 @Component({
   selector: 'app-cost-breakdown',
-  standalone: true,
   imports: [CountUpDirective, FillDirective, NgFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

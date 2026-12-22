@@ -33,7 +33,6 @@ function arc(r: number, a: number, b: number): string {
  */
 @Component({
   selector: 'app-rupee-journey',
-  standalone: true,
   imports: [AmountFieldComponent, RouterLink, GuillocheComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './rupee-journey.component.html',

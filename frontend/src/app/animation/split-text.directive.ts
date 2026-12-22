@@ -7,7 +7,7 @@ import { SplitText, gsap, onEnter, reducedMotion } from './motion';
  *
  *   <h2 appSplit>…</h2>
  */
-@Directive({ selector: '[appSplit]', standalone: true, host: { 'data-motion': '' } })
+@Directive({ selector: '[appSplit]', host: { 'data-motion': '' } })
 export class SplitTextDirective implements AfterViewInit, OnDestroy {
   @Input() splitDelay = 0;
 

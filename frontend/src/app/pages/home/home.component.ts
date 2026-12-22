@@ -27,7 +27,6 @@ interface Gift {
 
 @Component({
   selector: 'app-home',
-  standalone: true,
   imports: [
     CommonModule, RouterLink, CampaignPanelComponent, CheckStoryComponent, GuillocheComponent, IconComponent, LiquidMarkComponent,
     RupeeJourneyComponent, RevealDirective, ScrubTextDirective, SplitTextDirective,

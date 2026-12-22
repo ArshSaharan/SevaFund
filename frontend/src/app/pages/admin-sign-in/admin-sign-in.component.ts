@@ -11,7 +11,6 @@ const NOT_A_MODERATOR = 'That email and password don’t match a moderator accou
 /** What /admin shows to anyone who isn't signed in as a moderator (see app.routes.ts and admin.guard.ts). */
 @Component({
   selector: 'app-admin-sign-in',
-  standalone: true,
   imports: [FormsModule, KeepFocusDirective, NgIf],
   template: `
     <div class="admin-page container">

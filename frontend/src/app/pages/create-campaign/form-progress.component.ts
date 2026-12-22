@@ -4,7 +4,6 @@ import { NgFor, NgIf } from '@angular/common';
 /** The names of the parts, with the finished ones marked and a line that fills as they are done. */
 @Component({
   selector: 'app-form-progress',
-  standalone: true,
   imports: [NgFor, NgIf],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

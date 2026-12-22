@@ -15,7 +15,6 @@ type SortKey = 'trending' | 'newest' | 'most_funded';
 
 @Component({
   selector: 'app-campaign-list',
-  standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, CampaignRowComponent, PageHeadComponent, RevealDirective],
   template: `
     <app-page-head heading="Fundraisers" [weave]="2">

@@ -8,7 +8,6 @@ import { summaryOf } from '../../shared/campaign-format';
 /** The band at the top: the way back to the list, the title and the summary. */
 @Component({
   selector: 'app-fundraiser-header',
-  standalone: true,
   imports: [NgIf, PageHeadComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

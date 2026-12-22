@@ -10,7 +10,7 @@ const UNLIT = 0.5;
  * Screen readers get an unsplit copy: a paragraph can't have an aria-label, which is how SplitText names split headings,
  * and the separate words would be read one at a time.
  */
-@Directive({ selector: '[appScrubText]', standalone: true, host: { 'data-motion': '' } })
+@Directive({ selector: '[appScrubText]', host: { 'data-motion': '' } })
 export class ScrubTextDirective implements AfterViewInit, OnDestroy {
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private zone = inject(NgZone);

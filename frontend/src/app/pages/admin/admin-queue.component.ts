@@ -11,7 +11,6 @@ import { plain } from './plain-words';
 /** The fundraisers in one list, each with its score, its warnings and the moderator’s decision. */
 @Component({
   selector: 'app-admin-queue',
-  standalone: true,
   imports: [DecimalPipe, FormsModule, KeepFocusDirective, NgClass, NgFor, NgIf, RouterLink],
   template: `
     <h2 class="sr-only">Fundraisers in this list</h2>

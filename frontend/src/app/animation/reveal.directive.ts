@@ -18,7 +18,7 @@ const FROM: Record<Exclude<RevealVariant, ''>, gsap.TweenVars> = {
  *   <ol appReveal [revealEach]="0.08">          the children, one after another
  *   <dl appReveal="wipe">                       unrolls from the top, like a printed slip
  */
-@Directive({ selector: '[appReveal]', standalone: true, host: { 'data-motion': '' } })
+@Directive({ selector: '[appReveal]', host: { 'data-motion': '' } })
 export class RevealDirective implements AfterViewInit, OnDestroy {
   @Input('appReveal') variant: RevealVariant = '';
   @Input() revealDelay = 0;

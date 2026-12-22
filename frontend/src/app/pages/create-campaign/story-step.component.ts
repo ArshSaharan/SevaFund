@@ -7,7 +7,6 @@ import { CreateFormService } from './create-form.service';
 /** Part 2: the hospital, the story, and help with writing it. */
 @Component({
   selector: 'app-story-step',
-  standalone: true,
   imports: [FormsModule, KeepFocusDirective, NgIf],
   template: `
     <section aria-labelledby="s2">

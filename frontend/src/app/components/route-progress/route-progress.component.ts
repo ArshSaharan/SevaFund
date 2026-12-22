@@ -7,7 +7,6 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Rout
  */
 @Component({
   selector: 'app-route-progress',
-  standalone: true,
   template: `<div class="route-progress" [class.is-active]="active()" [class.is-done]="done()"
                   [style.transform]="'scaleX(' + progress() + ')'" aria-hidden="true"></div>`,
   styles: [`

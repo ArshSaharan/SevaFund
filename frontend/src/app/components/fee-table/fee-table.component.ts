@@ -4,7 +4,6 @@ import { gatewayFee, rupees } from '../../shared/campaign-format';
 /** What is taken from a donation and what is left, line by line. The rates are the ones the backend records. */
 @Component({
   selector: 'app-fee-table',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dl class="record">

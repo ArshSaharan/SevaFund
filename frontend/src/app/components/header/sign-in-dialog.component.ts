@@ -18,7 +18,6 @@ type AuthMethod = 'OTP' | 'GOOGLE' | 'EMAIL';
  */
 @Component({
   selector: 'app-sign-in-dialog',
-  standalone: true,
   imports: [DialogComponent, FormsModule, KeepFocusDirective, NgFor, NgIf],
   template: `
     <app-dialog *ngIf="showing()" labelledBy="auth-title" closeLabel="Close sign-in" (closed)="close()">

@@ -15,7 +15,6 @@ import { ModerationQueueService } from './moderation-queue.service';
  */
 @Component({
   selector: 'app-admin',
-  standalone: true,
   imports: [ActivityLogComponent, AdminQueueComponent, DonationsTableComponent, NgFor, NgIf],
   providers: [DonationsLedgerService, ModerationQueueService],
   template: `

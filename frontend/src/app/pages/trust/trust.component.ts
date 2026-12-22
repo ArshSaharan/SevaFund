@@ -10,7 +10,6 @@ import { SITE } from '../../shared/site-info';
  */
 @Component({
   selector: 'app-trust',
-  standalone: true,
   imports: [NgFor, NgIf, PageHeadComponent, CountUpDirective, FillDirective, RevealDirective, SplitTextDirective],
   templateUrl: './trust.component.html',
   styleUrl: './trust.component.css',

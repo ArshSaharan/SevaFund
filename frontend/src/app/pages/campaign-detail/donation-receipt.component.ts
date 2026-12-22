@@ -6,7 +6,6 @@ import { gatewayFee, rupees } from '../../shared/campaign-format';
 /** Shown in place of the form once the server has recorded a donation. */
 @Component({
   selector: 'app-donation-receipt',
-  standalone: true,
   imports: [NgIf],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

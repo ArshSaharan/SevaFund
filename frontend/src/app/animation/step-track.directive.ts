@@ -5,7 +5,7 @@ import { ScrollTrigger, gsap, reducedMotion } from './motion';
  * A numbered list read as a journey: a line runs down the side as the page scrolls (--track, 0 to 1),
  * and each step gets .lit when the line reaches it. Styled by .track in styles.css.
  */
-@Directive({ selector: 'ol[appStepTrack]', standalone: true, host: { class: 'track' } })
+@Directive({ selector: 'ol[appStepTrack]', host: { class: 'track' } })
 export class StepTrackDirective implements AfterViewInit, OnDestroy {
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private zone = inject(NgZone);

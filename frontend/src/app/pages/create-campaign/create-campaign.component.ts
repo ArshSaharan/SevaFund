@@ -18,7 +18,6 @@ import { SupportingDocumentsStepComponent } from './supporting-documents-step.co
 /** "Start a fundraiser": moves between the four parts. The answers live in CreateFormService. */
 @Component({
   selector: 'app-create-campaign',
-  standalone: true,
   imports: [
     BasicInformationStepComponent, DatePipe, FormProgressComponent, FormsModule, KeepFocusDirective, NgIf, PageHeadComponent,
     ReviewStepComponent, StoryStepComponent, SupportingDocumentsStepComponent,

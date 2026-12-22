@@ -10,7 +10,6 @@ import { SITE } from '../../shared/site-info';
  */
 @Component({
   selector: 'app-privacy',
-  standalone: true,
   imports: [NgIf, PageHeadComponent, RevealDirective],
   template: `
     <app-page-head heading="What we collect, and who sees it" [weave]="7">

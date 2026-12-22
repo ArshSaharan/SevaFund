@@ -8,7 +8,6 @@ import { gsap, onEnter, reducedMotion } from '../../animation';
  */
 @Component({
   selector: 'app-guilloche',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<canvas #canvas aria-hidden="true"></canvas>`,
   styles: [`

@@ -13,7 +13,6 @@ import { SignInDialogComponent } from './sign-in-dialog.component';
 /** The bar at the top of every page. It steps aside on the way down and comes back on the way up. */
 @Component({
   selector: 'app-header',
-  standalone: true,
   imports: [IconComponent, LogoComponent, MobileNavigationComponent, NavigationLinksComponent, NgIf, RouterLink, SignInDialogComponent],
   template: `
     <header class="site-header" #header [class.away]="away() && !menuOpen()" (focusin)="away.set(false)">

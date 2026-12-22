@@ -73,7 +73,7 @@ export class CreateFormService implements OnDestroy {
     effect(() => {
       const id = this.auth.currentUser()?.id;
       untracked(() => this.personChanged(id));
-    }, { allowSignalWrites: true });
+    });
   }
 
   /**

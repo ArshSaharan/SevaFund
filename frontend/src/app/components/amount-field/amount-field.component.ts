@@ -9,7 +9,6 @@ import { FormsModule } from '@angular/forms';
  */
 @Component({
   selector: 'app-amount-field',
-  standalone: true,
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

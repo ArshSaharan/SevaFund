@@ -9,7 +9,6 @@ import { SplitTextDirective, StepTrackDirective, gsap, reducedMotion } from '../
  */
 @Component({
   selector: 'app-check-story',
-  standalone: true,
   imports: [RouterLink, SplitTextDirective, StepTrackDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

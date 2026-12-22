@@ -16,7 +16,6 @@ const ICONS = {
  */
 @Component({
   selector: 'app-icon',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true', '[style.width.px]': 'size', '[style.height.px]': 'size' },
   template: `<svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icons[name]"></path></svg>`,

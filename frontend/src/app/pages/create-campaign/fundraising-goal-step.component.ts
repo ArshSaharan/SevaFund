@@ -7,7 +7,6 @@ import { CreateFormService } from './create-form.service';
 /** The cause, the amount, the place and the closing date. Sits inside part 1. */
 @Component({
   selector: 'app-fundraising-goal-step',
-  standalone: true,
   imports: [FormsModule, NgFor, NgIf],
   template: `
     <div class="pair">

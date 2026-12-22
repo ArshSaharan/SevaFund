@@ -8,7 +8,6 @@ import { documentLabel, moderatorDecision, scoreOf } from '../../shared/campaign
 /** What was checked: the moderator's decision, the software's scores and the kinds of document supplied. */
 @Component({
   selector: 'app-verification-record',
-  standalone: true,
   imports: [DatePipe, DecimalPipe, FillDirective, NgFor, NgIf, RevealDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

@@ -16,7 +16,6 @@ export type RecordedDonation = Extract<DonationOutcome, { kind: 'recorded' }>;
  */
 @Component({
   selector: 'app-donation-form',
-  standalone: true,
   imports: [AmountFieldComponent, CountUpDirective, FormsModule, KeepFocusDirective, NgFor, NgIf],
   template: `
     <form (ngSubmit)="submit()">

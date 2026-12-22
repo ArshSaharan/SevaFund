@@ -6,7 +6,6 @@ import { gatewayFee, rupees } from '../../shared/campaign-format';
 
 @Component({
   selector: 'app-how-it-works',
-  standalone: true,
   imports: [NgFor, PageHeadComponent, CountUpDirective, RevealDirective, SplitTextDirective, StepTrackDirective],
   templateUrl: './how-it-works.component.html',
   styleUrl: './how-it-works.component.css',

@@ -7,7 +7,6 @@ import { CreateFormService } from './create-form.service';
 /** Part 1: the title and summary, with who it is for and how much is needed between them. */
 @Component({
   selector: 'app-basic-information-step',
-  standalone: true,
   imports: [BeneficiaryDetailsStepComponent, FormsModule, FundraisingGoalStepComponent],
   template: `
     <section aria-labelledby="s1">

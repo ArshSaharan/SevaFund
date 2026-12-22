@@ -2,7 +2,7 @@ import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnChanges, OnDestr
 import { gsap, onEnter, reducedMotion } from './motion';
 
 /** The filled part of a bar: grows to its percentage when it comes into view, then follows the value. */
-@Directive({ selector: '[appFill]', standalone: true, host: { '[style.width.%]': 'percent' } })
+@Directive({ selector: '[appFill]', host: { '[style.width.%]': 'percent' } })
 export class FillDirective implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ alias: 'appFill', required: true }) percent = 0;
   @Input() fillDelay = 0;

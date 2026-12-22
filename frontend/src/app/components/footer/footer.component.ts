@@ -7,7 +7,6 @@ import { HAS_CONTACT, SITE } from '../../shared/site-info';
 
 @Component({
   selector: 'app-footer',
-  standalone: true,
   imports: [NgFor, NgIf, RouterLink, LogoComponent],
   template: `
     <footer class="foot night">

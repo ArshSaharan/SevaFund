@@ -6,7 +6,6 @@ import { CreateFormService } from './create-form.service';
 /** Who the money is for. Sits inside part 1. */
 @Component({
   selector: 'app-beneficiary-details-step',
-  standalone: true,
   imports: [FormsModule, NgIf],
   template: `
     <div class="pair">

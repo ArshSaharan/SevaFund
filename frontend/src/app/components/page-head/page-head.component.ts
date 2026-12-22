@@ -9,7 +9,6 @@ import { GuillocheComponent } from '../guilloche/guilloche.component';
  */
 @Component({
   selector: 'app-page-head',
-  standalone: true,
   imports: [GuillocheComponent, RevealDirective, SplitTextDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

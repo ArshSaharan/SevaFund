@@ -13,7 +13,6 @@ import { MARK_COIN, MARK_HOOKS_PATH, TILE_MARK_TRANSFORM, TILE_RADIUS } from './
  */
 @Component({
   selector: 'app-logo',
-  standalone: true,
   imports: [NgIf],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

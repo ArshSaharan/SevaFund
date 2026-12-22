@@ -6,7 +6,7 @@ import { AfterViewInit, Directive, ElementRef, HostListener, OnDestroy, inject }
  *
  *   <button appKeepFocus [disabled]="saving()" (click)="save()">Save</button>
  */
-@Directive({ selector: 'button[appKeepFocus]', standalone: true })
+@Directive({ selector: 'button[appKeepFocus]' })
 export class KeepFocusDirective implements AfterViewInit, OnDestroy {
   private button = inject<ElementRef<HTMLButtonElement>>(ElementRef).nativeElement;
   private pressed = false;

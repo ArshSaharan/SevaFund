@@ -6,7 +6,6 @@ import { CreateFormService } from './create-form.service';
 /** Part 3: documents, which go straight to the server, a photo, and the organiser. */
 @Component({
   selector: 'app-supporting-documents-step',
-  standalone: true,
   imports: [FormsModule, NgFor, NgIf],
   template: `
     <section aria-labelledby="s3">

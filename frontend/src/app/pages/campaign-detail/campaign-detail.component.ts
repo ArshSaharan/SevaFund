@@ -22,7 +22,6 @@ import { VerificationRecordComponent } from './verification-record.component';
 /** One fundraiser: loads it and lays out its parts. Each part is its own component in this folder. */
 @Component({
   selector: 'app-campaign-detail',
-  standalone: true,
   imports: [
     CommonModule, RouterModule, RevealDirective, CostBreakdownComponent, DonationFormComponent, DonationReceiptComponent,
     FundraiserHeaderComponent, FundraiserProgressComponent, VerificationRecordComponent,
@@ -268,7 +267,7 @@ export class CampaignDetailComponent implements OnInit, OnDestroy {
         const status = this.campaign()?.status;
         if (status !== 'ACTIVE' && status !== 'PAUSED' && status !== 'COMPLETED') this.load();
       });
-    }, { allowSignalWrites: true });
+    });
   }
 
   ngOnDestroy(): void {

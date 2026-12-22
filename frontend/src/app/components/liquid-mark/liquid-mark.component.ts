@@ -15,7 +15,6 @@ import { FRAGMENT, VERTEX } from './liquid-shader';
  */
 @Component({
   selector: 'app-liquid-mark',
-  standalone: true,
   imports: [NgIf],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

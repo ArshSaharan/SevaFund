@@ -10,7 +10,6 @@ import { MARK_COIN, MARK_HOOKS_PATH } from '../../components/logo/brand-mark';
  */
 @Component({
   selector: 'app-not-found',
-  standalone: true,
   imports: [GuillocheComponent, RevealDirective, RouterLink, SplitTextDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

@@ -7,7 +7,6 @@ import { CreateFormService } from './create-form.service';
 /** Part 4: a last look, with the result of the automatic check. */
 @Component({
   selector: 'app-review-step',
-  standalone: true,
   imports: [DecimalPipe, KeepFocusDirective, NgFor, NgIf],
   template: `
     <section aria-labelledby="s4">

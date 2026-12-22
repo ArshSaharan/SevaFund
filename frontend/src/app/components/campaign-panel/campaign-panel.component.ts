@@ -9,7 +9,6 @@ import { beneficiaryOf, categoryLabel, documentLabel, ownPhoto, percentRaised, p
 /** A fundraiser at full size, for the home page: the person and the money first, then the facts to check. */
 @Component({
   selector: 'app-campaign-panel',
-  standalone: true,
   imports: [IconComponent, NgIf, RouterLink, CountUpDirective, FillDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

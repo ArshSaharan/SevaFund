@@ -10,18 +10,18 @@ import { AdminComponent } from './pages/admin/admin.component';
 import { CampaignListComponent } from './pages/campaign-list/campaign-list.component';
 import { CreateCampaignComponent } from './pages/create-campaign/create-campaign.component';
 
-@Component({ standalone: true, template: '<h1>A page</h1>' })
+@Component({ template: '<h1>A page</h1>' })
 class SomePageComponent {}
 
-@Component({ standalone: true, template: '<h1>Another page</h1>' })
+@Component({ template: '<h1>Another page</h1>' })
 class OtherPageComponent {}
 
-@Component({ standalone: true, imports: [KeepFocusDirective], template: '<button appKeepFocus [disabled]="busy">Save</button><input />' })
+@Component({ imports: [KeepFocusDirective], template: '<button appKeepFocus [disabled]="busy">Save</button><input />' })
 class SavingComponent {
   busy = false;
 }
 
-@Component({ standalone: true, imports: [ScrubTextDirective], template: '<p appScrubText>Is the patient\n  real?</p>' })
+@Component({ imports: [ScrubTextDirective], template: '<p appScrubText>Is the patient\n  real?</p>' })
 class ScrubComponent {}
 
 /** What people who use a keyboard or a screen reader depend on, beyond what the linter can see in a template. */

@@ -11,7 +11,6 @@ import { beneficiaryOf, categoryLabel, ownPhoto, percentRaised, placeOf, rupees,
  */
 @Component({
   selector: 'app-campaign-row',
-  standalone: true,
   imports: [NgIf, RouterLink, CountUpDirective, FillDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

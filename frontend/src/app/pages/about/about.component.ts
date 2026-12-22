@@ -7,7 +7,6 @@ import { HAS_CONTACT, SITE } from '../../shared/site-info';
 
 @Component({
   selector: 'app-about',
-  standalone: true,
   imports: [NgIf, PageHeadComponent, RevealDirective, ScrubTextDirective, RouterLink],
   template: `
     <app-page-head heading="About SevaFund" [weave]="5">
