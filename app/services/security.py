@@ -47,7 +47,10 @@ def require_signing_key(key: Optional[str]) -> str:
 
 
 # JWT Config
-JWT_SECRET = require_signing_key(settings.SECRET_KEY)
+# Read from the environment (importing app.config has loaded .env), not from settings.SECRET_KEY: that field falls back to
+# a published value when none is set.  config.py itself is sealed by checksum in evaluation/hybrid_v2_freeze.json and
+# hybrid_v3_freeze.json, so its unused fallback stays there until those are renewed.
+JWT_SECRET = require_signing_key(os.getenv("SECRET_KEY"))
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_MINUTES = settings.ACCESS_TOKEN_EXPIRE_MINUTES
 

@@ -1,6 +1,9 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
+from app.cors import allowed_origins
 from app.database import engine, Base
 from app.routers import (
     auth_router,
@@ -37,13 +40,14 @@ Production-ready backend platform mirroring leading Indian crowdfunding architec
     redoc_url="/redoc"
 )
 
-# Enable CORS for universal frontend integration
+# Only the listed websites may call the API from a browser. Sign-in uses the Authorization header, never cookies, so
+# browsers are not allowed to send credentials of their own.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins(os.getenv("CORS_ALLOWED_ORIGINS")),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # Industry Security Headers Middleware
